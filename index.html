@@ -96,6 +96,10 @@ h2{margin:2px 0 10px;font-size:24px;color:#ffd27a;text-shadow:0 0 10px rgba(200,
 @keyframes banpop{from{transform:translateY(6px);opacity:.3}to{transform:none;opacity:1}}
 .banter .bic img{width:46px;height:46px;border-radius:50%;background:#2a1e40;display:block}
 .banter b{display:block;color:#ffd27a;font-size:12px}.banter span{color:#f0e8ff;font-size:14px}
+#gtalk{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;max-width:min(560px,92vw);padding:7px 14px 7px 7px;background:rgba(36,18,44,.94);border:2px solid #ff8ab8;border-radius:14px;pointer-events:none;text-align:left;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+#gtalk.pop{animation:banpop .3s ease-out}
+#gtalk .gic img{width:52px;height:52px;border-radius:50%;background:#2a1e40;display:block}
+#gtalk b{display:block;color:#ffb8d4;font-size:12px}#gtalk span{display:block;color:#fff;font-size:15px}#gtalk i{display:block;color:#ffd27a;font-size:11px;font-style:normal;margin-top:2px}
 .volrow{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px auto;color:#e8dcff;font-weight:700;font-size:14px;max-width:280px}
 .volsl{flex:1;accent-color:#c9a24a;cursor:pointer}
 .volv{min-width:40px;text-align:right;color:#ffd27a}
@@ -170,6 +174,7 @@ h2{margin:2px 0 10px;font-size:24px;color:#ffd27a;text-shadow:0 0 10px rgba(200,
 </div>
 
 <div id="devBadge" class="hide">🛠️ 開發者模式・不會存檔</div>
+<div id="gtalk" class="hide"><div class="gic"></div><div><b></b><span></span><i></i></div></div>
 <div id="dev" class="ov hide">
   <div class="panel devp">
     <h2>🛠️ 開發者模式</h2>
@@ -893,8 +898,8 @@ function afterFloor(){
   if(t==='elite')relicPick(()=>{if(RUN.seq){const q=nextSeqScene();if(q!==null&&RUN.col>=3){playSeqScene(q,showMap);return;}showMap();return;}const cs=nextCompanion();if(cs&&RUN.col>=3)playCompanion(cs,showMap);else showMap();},'💀 擊敗精英！','選一件遺物帶走');
   else if(t==='boss'){
     RUN.bossKills++;
-    const fought=Object.keys(S.helped||{}); for(const k of fought)addTrust(k,1); // 並肩作戰：協戰的同伴信任 +1
-    const ftxt=fought.length?`<br>🤝 並肩作戰：${fought.map(k=>GNAME[k]).join('、')}的信任 +1`:'';
+    const fought=Object.keys(S.helped||{}); for(const k of fought)addTrust(k,2); // 並肩作戰：協戰的同伴好感 +2
+    const ftxt=fought.length?`<br>🤝 並肩作戰：${fought.map(k=>GNAME[k]).join('、')}的好感 +2`:'';
     if(RUN.seq){playScene(sceneSeqFinale(),()=>{SAVE.sequel=1;writeSave();endGame(true);});return;}
     if(RUN.ch>=2){playScene(bossScene(2,'outro'),()=>playScene(sceneEnding(),()=>{if(RUN.ending==='true')playEpilogue(()=>endGame(true));else endGame(true);}));return;}
     P.hp=Math.min(P.maxHp,P.hp+Math.round(P.maxHp*0.3));
@@ -945,7 +950,7 @@ function openCamp(){
   showChoice('🔥 營火','溫暖的火光讓人放鬆下來。選擇一項：',[
     {ic:'😴',nm:'休息',ds:`回復 40% 最大生命（+${h}）`,go:()=>{P.hp=Math.min(P.maxHp,P.hp+h);sfx.lvl();showMap();}},
     {ic:'📖',nm:'冥想',ds:'立即升級一次（三選一）',go:()=>{S.pendingLv=1;MENU_CB=showMap;openLevelUp();}}]
-    .concat(RUN.met.some(k=>RUN.trust[k]>=0)?[{ic:'💬',nm:'聊天',ds:'和同伴聊聊，信任 +1',go:openChat}]:[])
+    .concat(RUN.met.some(k=>RUN.trust[k]>=0)?[{ic:'💬',nm:'聊天',ds:'和同伴聊聊，好感 +2',go:openChat}]:[])
     .concat(memReady().map(k=>({ic:'💭',nm:`${GNAME[k]}的回憶`,ds:'信任最深的她，願意說出被抓的理由（不佔用營火）',tag:'回憶篇',go:()=>playMemory(k,openCamp)}))));
 }
 function openMerchant(){
@@ -956,8 +961,8 @@ function openMerchant(){
     o.push({ic:r.ic,nm:r.nm,ds:r.ds,tag:st.sold[id]?'已售出':`遺物・💰 ${c}`,ok:!st.sold[id]&&RUN.coins>=c,go:()=>{spend(c);st.sold[id]=1;addRelic(id);openMerchant();}});}
   RUN.gifted=RUN.gifted||{};
   for(const k of RUN.met){if(RUN.trust[k]<0)continue;const g=GIFT[k],c=rPrice(60),done=RUN.gifted[k];
-    o.push({ic:g.ic,nm:g.nm,ds:`送給${GNAME[k]}，信任 +1`,tag:done?'已送出':`禮物・💰 ${c}`,ok:!done&&RUN.coins>=c,go:()=>{spend(c);RUN.gifted[k]=1;
-      playStory({t:`${g.ic} 送給${GNAME[k]}的禮物`,who:k,lines:[[k,g.say],[N,g.act]],opts:[{t:'微笑',go:()=>[[N,'妳們相視一笑。'],addTrust(k,1)]}]});RUN.done=openMerchant;}});}
+    o.push({ic:g.ic,nm:g.nm,ds:`送給${GNAME[k]}，好感 +2`,tag:done?'已送出':`禮物・💰 ${c}`,ok:!done&&RUN.coins>=c,go:()=>{spend(c);RUN.gifted[k]=1;
+      playStory({t:`${g.ic} 送給${GNAME[k]}的禮物`,who:k,lines:[[k,g.say],[N,g.act]],opts:[{t:'微笑',go:()=>[[N,'妳們相視一笑。'],addTrust(k,2)]}]});RUN.done=openMerchant;}});}
   showChoice('🛒 地下商人','「嘿嘿，客人要點什麼？」',o,{nm:'離開',go:showMap});
 }
 function upgradable(){return Object.keys(P.sk).filter(k=>(SK[k].t==='w'||SK[k].t==='p')&&P.sk[k]<5&&!P.sk[k+'X']);}
@@ -1055,7 +1060,7 @@ function scenePrologue(me){
 function sceneInterlude(){
   const me=RUN.cls, L=[[N,'典獄長倒下了。牠腰間那串巨大的鑰匙，叮噹一聲落在妳腳邊。'],[N,'石階向上延伸，盡頭透出一點月光——那是地面。']];
   for(const k in RUN.trust){const t=RUN.trust[k];
-    if(t>=2)L.push([k,{warrior:'走吧。這次換我走在妳後面，替妳看著背後。',mage:'我好像……沒那麼害怕了。因為有妳在。',archer:'上面一定很漂亮！出去之後我要畫一整面牆的月亮！',thief:'……做得好。我收回之前的話，妳很可靠。'}[k]]);
+    if(t>=4)L.push([k,{warrior:'走吧。這次換我走在妳後面，替妳看著背後。',mage:'我好像……沒那麼害怕了。因為有妳在。',archer:'上面一定很漂亮！出去之後我要畫一整面牆的月亮！',thief:'……做得好。我收回之前的話，妳很可靠。'}[k]]);
     else L.push([k,{warrior:'……別鬆懈。上面才是真正的審判庭。',mage:'嗚……還要繼續走嗎……',archer:'哈啊、哈啊……好累，不過再加油一下！',thief:'……上去吧。'}[k]]);}
   L.push([N,'四人踏上石階。前方，是等待著她們的——審判庭。']);
   return {t:'間幕・通往地面的階梯',sub:'第 2 章・審判庭',lines:L,btn:'踏上階梯',cg:'interlude'};
@@ -1069,8 +1074,8 @@ const ENDS={
 };
 function endingKey(){
   const v=Object.values(RUN.trust);
-  if(v.every(t=>t>=2))return 'true';
-  if(!v.some(t=>t>=1))return 'alone';
+  if(v.every(t=>t>=6))return 'true';
+  if(!v.some(t=>t>=2))return 'alone';
   if(v.some(t=>t<0))return 'rift';
   return 'bond';
 }
@@ -1102,7 +1107,7 @@ function sceneEnding(){
     return {t:`結局・${E.nm}`,sub:'🕯️ 孤獨結局',lines:L,btn:'結束冒險',cg:'end_'+ek};
   }
   L.push([N,'夜風吹了進來。好久沒有聞到外面的空氣了。']);
-  const hi=others.filter(k=>RUN.trust[k]>=2), lo=others.filter(k=>RUN.trust[k]<0);
+  const hi=others.filter(k=>RUN.trust[k]>=4), lo=others.filter(k=>RUN.trust[k]<0);
   for(const k of hi)L.push([k,thanks(k)]);
   if(ek==='rift'){
     for(const k of lo){
@@ -1493,7 +1498,7 @@ function sceneSeqFinale(){
 function startSequel(cls){
   newGame(cls,3);
   RUN={cls,ch:3,seq:true,map:genMap(3),pos:null,col:0,depth:0,relics:[],coins:150,time:0,kills:0,bossKills:2,curse:0,hits:0,fang:0,seenEv:[],trust:{},met:[],seqSeen:[]};
-  for(const k in CLS)if(k!==cls){RUN.trust[k]=2;RUN.met.push(k);}
+  for(const k in CLS)if(k!==cls){RUN.trust[k]=6;RUN.met.push(k);}
   playScene(sceneSeqPrologue(cls),()=>relicPick(()=>{enterNode(RUN.map[0][0]);S.pendingLv=2+(upLv('start')?1:0);},'🎒 出發前的準備','四人帶來了各自的寶物。選一件遺物帶進鐘塔。'));
 }
 
@@ -1582,7 +1587,7 @@ function playMemory(k,after){
   playStory({t:`💭 ${GNAME[k]}的回憶・${MEM[k].t}`,who:k,lines:MEM[k].lines.concat(tail),opts:[{t:'靜靜握住她的手',go:()=>[[N,'火堆劈啪作響。說出口之後，她的表情好像輕鬆了一點。']].concat(MEM[k].fx())}]});
   RUN.done=after;
 }
-function memReady(){RUN.memSeen=RUN.memSeen||[];return RUN.met.filter(k=>RUN.trust[k]>=3&&!RUN.memSeen.includes(k));}
+function memReady(){RUN.memSeen=RUN.memSeen||[];return RUN.met.filter(k=>RUN.trust[k]>=7&&!RUN.memSeen.includes(k));}
 // ====== 路線圖上的日常小劇場 ======
 const BANTER=[
   {w:['archer','thief'],l:[['archer','哨兵，妳的槍可以借我畫一下嗎？'],['thief','不行。'],['archer','那妳可以借我畫一下嗎？'],['thief','……更不行。']]},
@@ -1628,9 +1633,88 @@ function nextCompanion(){
   if(RUN.ch===1&&RUN.met.length>=2)return null;
   return left[Math.floor(Math.random()*left.length)];
 }
-// 信任度：上限 3、下限 -1
-function trustTag(k){const t=RUN.trust[k];return t>=2?`🤝 ${GNAME[k]}的信任：深厚（魔王與精英戰會出手相助）`:t>=1?`🤝 ${GNAME[k]}的信任：普通（魔王戰會出手相助）`:t<0?`🤝 ${GNAME[k]}的信任：破裂`:`🤝 ${GNAME[k]}的信任：冷淡`;}
-function addTrust(k,n){RUN.trust[k]=Math.max(-1,Math.min(3,RUN.trust[k]+n));return trustTag(k);}
+
+// ====== 好感度：十階 ======
+const TIER=['冷淡','陌生','點頭之交','同伴','信賴','戰友','好友','摯友','知己','羈絆','命運共同體'];
+function tierName(t){return t<0?'破裂':TIER[Math.min(10,t)];}
+function trustTag(k){const t=RUN.trust[k],h=t>=4?'（魔王與精英戰會出手相助）':t>=2?'（魔王戰會出手相助）':'';
+  return `💗 ${GNAME[k]}的好感：Lv.${Math.max(0,t)}「${tierName(t)}」${h}`;}
+function addTrust(k,n){RUN.trust[k]=Math.max(-1,Math.min(10,RUN.trust[k]+n));return trustTag(k);}
+// ====== 地圖上隨機出現的同伴：時間內碰到她，好感 +1 ======
+const NICK={warrior:{mage:'櫻音',archer:'畫師',thief:'哨兵'},mage:{warrior:'薔薇',archer:'畫師',thief:'哨兵'},
+  archer:{warrior:'冰山大人',mage:'歌姬',thief:'搭檔'},thief:{warrior:'夜薔薇',mage:'櫻音',archer:'畫師'}};
+// 每位同伴 20 句：好感 0–1／2–3／4–5／6–7／8–10 各 4 句，{n} 是她對主角的稱呼
+const GLINE={
+  warrior:[['……{n}。別擋路。','我不需要幫忙。……但，謝了。','妳也還活著啊。','……走吧，別停下來。'],
+    ['{n}，背後交給我。','妳的動作，比剛才好多了。','……受傷了就說。別逞強。','嗯。跟緊一點。'],
+    ['{n}，剛才那招不錯。','我會看著妳的背後，放心往前。','……有妳在，比較好打。','下一波來了。一起上。'],
+    ['{n}……謝謝妳，願意相信我。','以前我總是一個人揮劍。現在不一樣了。','……沒什麼，只是覺得安心。','等逃出去，請妳喝一杯紅茶。'],
+    ['{n}，我發誓會守住妳。這次，一定。','妳是我想保護的人。……別讓我說第二次。','就算整座監牢都塌了，我也會找到妳。','我們是劍刃與劍柄。缺一不可。']],
+  mage:[['啊，{n}！妳沒事真是太好了……','我、我會努力不拖累大家的！','要喝水嗎？我還有一點點。','好可怕……可是看到妳就安心一點了。'],
+    ['{n}，我幫妳唱首加油的歌！','傷口痛嗎？讓我看看。','嘿嘿，剛才我有幫上忙嗎？','我們要一起出去喔，約好了！'],
+    ['{n}！看到妳，我就會想唱歌～','今天的妳也好帥氣！','我的糖果分妳一顆！','只要大家在，我就什麼都不怕。'],
+    ['{n}，謝謝妳一直陪著我。','我寫了一段新旋律，想第一個唱給妳聽。','如果害怕的話，就牽著我的手吧。','能遇見妳，是這座監牢裡最幸運的事。'],
+    ['{n}，我最喜歡妳了！……是朋友的那種喜歡啦！','妳的名字，我想寫進最重要的那首歌裡。','不管去哪裡，我的歌聲都會陪著妳。','以後每一場演唱會，第一排都留給妳。']],
+  archer:[['喔！{n}！妳也在這裡啊！','要不要看我畫的魔物？超醜的！','欸嘿，迷路了一下下。','顏料快用完了……啊，沒事沒事！'],
+    ['{n}～擊掌！耶！','我剛剛畫了一隻跟妳很像的貓！','跟妳一起戰鬥好好玩！','妳剛才那招，我要畫下來！'],
+    ['{n}！我們是最強組合吧！','給妳一張我的簽名！以後會很值錢喔～','妳的顏色，一定是很漂亮的那種！','累了嗎？我講笑話給妳聽！'],
+    ['{n}，其實……我以前沒什麼朋友。','我的速寫本裡，妳出現最多次喔。','出去之後，當我的第一個模特兒好不好？','跟妳在一起，畫什麼都很開心！'],
+    ['{n}！妳是我的彩虹！……欸嘿，好肉麻！','我這輩子最棒的作品，一定是我們四個人的畫。','就算顏料用完，我也會用手指把妳畫下來！','我們要一直一直在一起喔，打勾勾！']],
+  thief:[['……{n}。','……不要靠太近。','子彈還夠。不用擔心。','……妳很吵。……不，沒事。'],
+    ['{n}，左邊有敵人。','……剛才，謝了。','跟在我後面。比較安全。','……嗯。妳不錯。'],
+    ['{n}。乾糧，幫妳留了一份。','……掩護就交給我。','妳的戰鬥方式，我記住了。','……有妳在，比較安心。'],
+    ['{n}……我很少說這種話。謝謝妳。','我妹妹……一定也會喜歡妳的。','……想聽我說小雛的事嗎？','我已經……不想再一個人行動了。'],
+    ['{n}。我的背後，只交給妳。','妳是我的家人。……我是認真的。','就算全世界都是敵人，我也站在妳這邊。','……擊掌。這次，我會舉手。']],
+};
+function girlLine(k){const t=Math.max(0,RUN.trust[k]),b=t<=1?0:t<=3?1:t<=5?2:t<=7?3:4;
+  RUN.glSeen=RUN.glSeen||{};const pool=GLINE[k][b].map((s,i)=>i).filter(i=>!RUN.glSeen[k+b+i]);
+  const i=(pool.length?pool:[0,1,2,3])[Math.floor(Math.random()*(pool.length||4))];RUN.glSeen[k+b+i]=1;
+  return GLINE[k][b][i].replace('{n}',(NICK[k]||{})[RUN.cls]||'妳');}
+function girlSpawnPos(){
+  if(DUN){for(let t=0;t<300;t++){const i=DUN.floor[Math.floor(Math.random()*DUN.floor.length)],d=DUN.dist[i];if(d>=6&&d<=11)return{x:(i%DCOLS+0.5)*DT,y:((i/DCOLS|0)+0.5)*DT};}return null;}
+  const a=Math.random()*Math.PI*2,d=rand(300,420);return{x:clamp(P.x+Math.cos(a)*d,80,MAPW-80),y:clamp(P.y+Math.sin(a)*d,80,MAPH-80)};}
+function updGirl(dt){
+  if(!RUN||!S.adv||S.adv.done||S.adv.type==='boss'||S.mode!=='play')return;
+  if(S.girlT===undefined){S.girlT=Math.random()<0.7?rand(8,22):-1;}
+  if(S.girlT>0&&!S.girl){S.girlT-=dt;if(S.girlT<=0){
+      const ks=Object.keys(RUN.trust).filter(k=>RUN.trust[k]>=0);const p=ks.length&&girlSpawnPos();
+      if(p){const k=ks[Math.floor(Math.random()*ks.length)];S.girl={k,x:p.x,y:p.y,t:15,max:15,face:1,ph:Math.random()*6};
+        banner(`💗 ${GNAME[k]}在附近！15 秒內去找她吧`);tone(1050,0.12,'triangle',0.03,300);}}}
+  const g=S.girl;if(!g)return;
+  if(g.leave!==undefined){g.leave-=dt;if(g.leave<=0)S.girl=null;return;}
+  g.t-=dt;g.face=P.x>g.x?1:-1;
+  if(Math.hypot(P.x-g.x,P.y-g.y)<36){
+    const line=girlLine(g.k),tag=addTrust(g.k,1);g.leave=0.8;g.happy=1;
+    for(let i=0;i<14;i++)if(S.fx.length<450)S.fx.push({type:'p',x:g.x+rand(-12,12),y:g.y-rand(10,40),vx:rand(-60,60),vy:rand(-120,-40),life:.8,max:.8,col:'#ff8ab8',size:3});
+    sfx.lvl();showGirlTalk(g.k,line,tag);return;}
+  if(g.t<=0){g.leave=0.6;banner(`${GNAME[g.k]}走遠了……`);}
+}
+function showGirlTalk(k,line,tag){
+  const b=$('gtalk');b.querySelector('.gic').innerHTML=`<img src="${portrait(k,emoOf(line))}">`;
+  b.querySelector('b').textContent=GNAME[k];b.querySelector('span').textContent=line;b.querySelector('i').textContent=tag.replace(/（.*）/,'')+'　+1';
+  b.classList.remove('hide');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+  clearTimeout(b._t);b._t=setTimeout(()=>b.classList.add('hide'),3800);
+}
+function drawGirl(){
+  const g=S.girl;if(!g)return;
+  const a=g.leave!==undefined?Math.max(0,g.leave/0.8):1, bob=Math.sin(S.t*4+g.ph)*2;
+  if(!g.happy){ctx.save();ctx.translate(g.x,g.y);ctx.scale(1,0.5);const k=g.t/g.max;
+    ctx.strokeStyle='rgba(255,138,184,.25)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle=k<0.3?'#ff5a7a':'#ff8ab8';ctx.beginPath();ctx.arc(0,0,30,-Math.PI/2,-Math.PI/2+Math.PI*2*k);ctx.stroke();ctx.restore();}
+  addGlow(g.x,g.y-24,34,'255,150,200',.3*a);
+  drawChar({x:g.x,y:g.y-(g.happy?Math.abs(Math.sin(S.t*14))*6:0),face:g.face,fy:0,cls:g.k,br:null,swing:0,moving:false,t:S.t},a);
+  if(a>0.5){ctx.fillStyle='#ff6a9a';heart(g.x,g.y-60+bob,6);
+    ctx.font='900 11px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(20,10,30,.9)';const s=`${GNAME[g.k]}　${Math.ceil(Math.max(0,g.t))}s`;
+    ctx.strokeText(s,g.x,g.y-70+bob);ctx.fillStyle='#ffe0ec';ctx.fillText(s,g.x,g.y-70+bob);}
+}
+function drawGirlArrow(cx,cy){ // 她在畫面外時，邊緣顯示箭頭
+  const g=S.girl;if(!g||g.leave!==undefined)return;const m=34;
+  if(g.x>cx+m&&g.x<cx+VW-m&&g.y-30>cy+m&&g.y<cy+VH-m)return;
+  const px=cx+VW/2,py=cy+VH/2,a=Math.atan2(g.y-30-py,g.x-px),ax=clamp(g.x,cx+m,cx+VW-m),ay=clamp(g.y-30,cy+m+(g.x<cx+VW*0.4?90:50),cy+VH-m-50);
+  const pul=1+Math.sin(S.t*8)*0.12;
+  ctx.save();ctx.translate(ax,ay);ctx.fillStyle='rgba(30,16,40,.85)';circ(0,0,17*pul);ctx.fillStyle='#ff6a9a';heart(0,1,6);
+  ctx.rotate(a);ctx.fillStyle='#ff8ab8';ctx.beginPath();ctx.moveTo(26*pul,0);ctx.lineTo(17,-7);ctx.lineTo(17,7);ctx.closePath();ctx.fill();ctx.restore();
+}
 // 營火聊天：每位同伴兩段，隨機
 const CHAT={
   warrior:[[[N,'夜薔薇坐在火堆旁，默默地替劍上的緞帶重新打結。'],['warrior','……這是櫻音小時候送我的。說是「保護的約定」。'],['warrior','我答應過她。所以，我不能倒下。']],
@@ -1644,9 +1728,9 @@ const CHAT={
 };
 function openChat(){
   const ks=RUN.met.filter(k=>RUN.trust[k]>=0);
-  showChoice('💬 營火旁的閒聊','要和誰聊聊呢？',ks.map(k=>({ic:'🤝',nm:GNAME[k],ds:trustTag(k).replace(/^🤝 [^：]+：/,'目前信任：'),go:()=>{
+  showChoice('💬 營火旁的閒聊','要和誰聊聊呢？',ks.map(k=>({ic:'🤝',nm:GNAME[k],ds:trustTag(k).replace(/^💗 [^：]+：/,'目前好感：').replace(/（.*）/,''),go:()=>{
     const v=CHAT[k][Math.floor(Math.random()*2)];
-    playStory({t:'💬 營火旁的閒聊',who:k,lines:v,opts:[{t:'靜靜聽她說完',go:()=>[[N,'火堆劈啪作響。妳們之間的距離，好像又近了一點。'],addTrust(k,1)]}]});RUN.done=showMap;}})),{nm:'返回',go:openCamp});
+    playStory({t:'💬 營火旁的閒聊',who:k,lines:v,opts:[{t:'靜靜聽她說完',go:()=>[[N,'火堆劈啪作響。妳們之間的距離，好像又近了一點。'],addTrust(k,2)]}]});RUN.done=showMap;}})),{nm:'返回',go:openCamp});
 }
 // 送禮：地下商人販售同伴喜歡的東西
 const GIFT={warrior:{ic:'🌹',nm:'深紅玫瑰',say:'……謝謝。我會好好收著。',act:'夜薔薇把玫瑰別在了劍柄的緞帶上。'},
@@ -1655,7 +1739,7 @@ const GIFT={warrior:{ic:'🌹',nm:'深紅玫瑰',say:'……謝謝。我會好�
   thief:{ic:'🥫',nm:'軍用罐頭',say:'……很實用。（小聲）……謝謝。',act:'哨兵把罐頭小心地收進背包最裡面。'}};
 function playCompanion(k,after){
   RUN.met.push(k); const c=COMP[RUN.cls+'>'+k];
-  playStory({t:c.t,who:k,lines:c.lines,opts:c.opts.map(o=>({t:o.t,go:()=>{const tag=addTrust(k,o.tr);
+  playStory({t:c.t,who:k,lines:c.lines,opts:c.opts.map(o=>({t:o.t,go:()=>{const tag=addTrust(k,o.tr*2);
     const r=o.go();return r.concat([tag]);}}))});
   RUN.done=after;
 }
@@ -2654,18 +2738,19 @@ function update(dt){
   }
   S.hazards=S.hazards.filter(h=>h.warn>0||h.life>0);
   if(RUN&&S.adv&&!S.adv.done&&(S.adv.type==='boss'||S.adv.type==='elite')){ // 同伴協戰
-    for(const k in RUN.trust){const t=RUN.trust[k];if(t<1||(t<2&&S.adv.type!=='boss'))continue;
+    for(const k in RUN.trust){const t=RUN.trust[k];if(t<2||(t<4&&S.adv.type!=='boss'))continue;
       S.helpT=S.helpT||{};S.helpT[k]=(S.helpT[k]===undefined?1+Math.random()*1.5:S.helpT[k])-dt;
-      if(S.helpT[k]<=0){S.helpT[k]=t>=2?6:9;
+      if(S.helpT[k]<=0){S.helpT[k]=Math.max(4,10-t*0.6);
         const tg=S.boss||S.enemies.find(e=>e.elite&&!e.dead)||nearest(400);if(!tg)continue;
         const a=Math.random()*Math.PI*2,hx=tg.x+Math.cos(a)*60,hy=tg.y+Math.sin(a)*30;
         S.helpers.push({cls:k,x:hx,y:hy,t:0.9,face:tg.x>hx?1:-1});
         if(S.adv.type==='boss')(S.helped=S.helped||{})[k]=1;
         const col={warrior:'255,80,110',mage:'255,140,200',archer:'200,160,255',thief:'120,220,255'}[k];
-        setTimeout(()=>{if(!tg.dead&&S.mode!=='over'){hurt(tg,(30+S.t*0.25)*(t>=2?1.3:1),hx,hy,0);aoe(tg.x,tg.y,70,15+S.t*0.1,120,true);S.fx.push({type:'ring',x:tg.x,y:tg.y,r:70,life:.35,max:.35,col});puff(tg.x,tg.y-30,'rgb('+col+')',14,200);}},250);
+        setTimeout(()=>{if(!tg.dead&&S.mode!=='over'){hurt(tg,(30+S.t*0.25)*(1+t*0.06),hx,hy,0);aoe(tg.x,tg.y,70,15+S.t*0.1,120,true);S.fx.push({type:'ring',x:tg.x,y:tg.y,r:70,life:.35,max:.35,col});puff(tg.x,tg.y-30,'rgb('+col+')',14,200);}},250);
         if(!S.helpSaid||!S.helpSaid[k]){(S.helpSaid=S.helpSaid||{})[k]=1;banner({warrior:'🌹 夜薔薇：「退下，交給我！」',mage:'🌸 櫻心歌姬：「我來幫妳！」',archer:'🎨 虹彩畫師：「看我的彩虹炸彈～！」',thief:'🔫 鋼鐵哨兵：「……掩護妳。」'}[k]);}
       }}
   }
+  updGirl(dt);
   if(S.helpers){for(const h of S.helpers)h.t-=dt;S.helpers=S.helpers.filter(h=>h.t>0);}
   if(S.decoys){for(const d of S.decoys){d.t-=dt;if(d.t<=0){aoe(d.x,d.y,95,45,260);S.fx.push({type:'ring',x:d.x,y:d.y,r:95,life:.35,max:.35,col:'180,130,255'});puff(d.x,d.y-20,'#c8a0ff',16,200);}}
     S.decoys=S.decoys.filter(d=>d.t>0);}
@@ -3010,10 +3095,10 @@ function openDev(){
   const others=()=>Object.keys(CLS).filter(k=>k!==DEV.cls);
   $('devCls').innerHTML=Object.keys(CLS).map(k=>`<button data-c="${k}" class="${DEV.cls===k?'on':''}">${CLS[k].ic} ${GNAME[k]}</button>`).join('');
   $('devCls').querySelectorAll('button').forEach(b=>b.onclick=()=>{DEV.cls=b.dataset.c;openDev();});
-  const tv={true:2,bond:1,rift:-1,alone:0};
+  const tv={true:6,bond:2,rift:-1,alone:0};
   const story=[['🌅 序章',()=>{devRun(DEV.cls,1);playScene(scenePrologue(DEV.cls),devBack);}],
     ['🪜 間幕',()=>{devRun(DEV.cls,1);playScene(sceneInterlude(),devBack);}],
-    ...Object.keys(ENDS).map(e=>[`${ENDS[e].ic} ${ENDS[e].nm}`,()=>{devRun(DEV.cls,2);for(const k of others())RUN.trust[k]=e==='bond'?(k===others()[0]?2:1):e==='rift'?(k==='thief'||(DEV.cls==='thief'&&k===others()[0])?-1:2):tv[e];
+    ...Object.keys(ENDS).map(e=>[`${ENDS[e].ic} ${ENDS[e].nm}`,()=>{devRun(DEV.cls,2);for(const k of others())RUN.trust[k]=e==='bond'?(k===others()[0]?6:3):e==='rift'?(k==='thief'||(DEV.cls==='thief'&&k===others()[0])?-1:6):tv[e];
       playScene(sceneEnding(),()=>{if(e==='true')playEpilogue(devBack);else devBack();});}]),
     ['📖 後日談',()=>{$('dev').classList.add('hide');playEpilogue(devBack);}],
     ...[1,2,3].map(ch=>[`👑 第 ${ch} 章魔王對話`,()=>{devRun(DEV.cls,ch);if(ch===3)RUN.seq=true;const o=bossScene(ch,'outro');playScene(bossScene(ch,'intro'),o?()=>playScene(o,devBack):devBack);}]),
@@ -3022,7 +3107,7 @@ function openDev(){
     ['🕰️ 續篇序章',()=>{devRun(DEV.cls,3);RUN.seq=true;playScene(sceneSeqPrologue(DEV.cls),devBack);}],
     ['🕰️ 續篇終章',()=>{devRun(DEV.cls,3);RUN.seq=true;playScene(sceneSeqFinale(),devBack);}],
     ...SEQ_SC.map((q,k)=>['🕰️ '+q.t,()=>{devRun(DEV.cls,3);RUN.seq=true;RUN.seqSeen=[];playSeqScene(k,devBack);}]),
-    ['🏆 結算畫面（真結局）',()=>{devRun(DEV.cls,2);for(const k of others())RUN.trust[k]=2;RUN.ending='true';$('dev').classList.add('hide');endGame(true);}]];
+    ['🏆 結算畫面（真結局）',()=>{devRun(DEV.cls,2);for(const k of others())RUN.trust[k]=6;RUN.ending='true';$('dev').classList.add('hide');endGame(true);}]];
   $('devStory').innerHTML=story.map((x,i)=>`<button data-i="${i}">${x[0]}</button>`).join('');
   $('devStory').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('dev').classList.add('hide');story[b.dataset.i][1]();});
   $('devComp').innerHTML=others().map(k=>`<button data-k="${k}">${CLS[k].ic} ${COMP[DEV.cls+'>'+k].t}</button>`).join('');
@@ -3033,8 +3118,8 @@ function openDev(){
     ['📜 解鎖全部結局',()=>{SAVE.endings=Object.keys(ENDS);writeSave();devMsg('全部結局與後日談已解鎖');}],
     [`🛡️ 無敵：${DEV_GOD?'開':'關'}`,()=>{DEV_GOD=!DEV_GOD;openDev();devMsg('無敵模式'+(DEV_GOD?'開啟':'關閉'));}],
     ['🕰️ 開始續篇（從頭）',()=>{$('dev').classList.add('hide');startSequel(DEV.cls);}],
-    ['⚖️ 續篇：直達天秤魔女',()=>{devRun(DEV.cls,3);RUN.seq=true;RUN.seqSeen=[];for(const k of others())RUN.trust[k]=2;$('dev').classList.add('hide');enterNode(RUN.map[RUN.map.length-1][0]);}],
-    ['👑 冒險：直達第 2 章魔王',()=>{devRun(DEV.cls,2);for(const k of others()){RUN.trust[k]=2;RUN.met.push(k);}const n=RUN.map[RUN.map.length-1][0];$('dev').classList.add('hide');enterNode(n);}]];
+    ['⚖️ 續篇：直達天秤魔女',()=>{devRun(DEV.cls,3);RUN.seq=true;RUN.seqSeen=[];for(const k of others())RUN.trust[k]=6;$('dev').classList.add('hide');enterNode(RUN.map[RUN.map.length-1][0]);}],
+    ['👑 冒險：直達第 2 章魔王',()=>{devRun(DEV.cls,2);for(const k of others()){RUN.trust[k]=6;RUN.met.push(k);}const n=RUN.map[RUN.map.length-1][0];$('dev').classList.add('hide');enterNode(n);}]];
   $('devCheat').innerHTML=cheats.map((x,i)=>`<button data-i="${i}">${x[0]}</button>`).join('');
   $('devCheat').querySelectorAll('button').forEach(b=>b.onclick=()=>cheats[b.dataset.i][1]());
 }
@@ -4711,6 +4796,7 @@ function render(){
     for(const b of S.buddies)list.push({y:b.y,k:5,o:b});
     if(S.decoys)for(const d of S.decoys)list.push({y:d.y,k:8,o:d});
     if(S.helpers)for(const h of S.helpers)list.push({y:h.y,k:10,o:h});
+    if(S.girl)list.push({y:S.girl.y,k:14});
     if(P.sk.clone){const n=WT.clone.n[P.sk.clone-1];for(let i=0;i<n;i++)list.push({y:clonePos(i,n).y,k:4,i,n});}
   }
   list.sort((a,b)=>a.y-b.y);
@@ -4718,6 +4804,7 @@ function render(){
     if(d.k===10){const h=d.o,a=Math.min(1,h.t*4,(0.9-h.t)*6);drawChar({x:h.x,y:h.y,face:h.face,fy:0,cls:h.cls,br:null,swing:h.t<0.65&&h.t>0.4?0.1:0,moving:false,t:S.t},Math.max(0,a));addGlow(h.x,h.y-20,30,'255,240,200',.3*a);}
     else if(d.k===8)drawChar({x:d.o.x,y:d.o.y,face:d.o.face,fy:0,cls:P.cls,br:P.br,swing:0,moving:false,t:S.t},0.45+Math.sin(S.t*30)*0.15,'#8a5aff');
     else if(d.k===6)drawWallRow(d.ty,cx);else if(d.k===7)drawProp(d.o);
+    else if(d.k===14)drawGirl();
     else if(d.k===12)drawDoorTile(d.d,d.i);else if(d.k===13)drawBox(d.o);
     else if(d.k===0)drawTree(d.o);else if(d.k===1)drawEnemy(d.o);else if(d.k===2)drawPlayer();
     else if(d.k===3)drawWolf(d.o);else if(d.k===5)drawBuddy(d.o);else drawClone(d.i,d.n);
@@ -4738,6 +4825,7 @@ function render(){
   }
   ctx.restore();
   if(DUN&&P)drawDark(cx-shx,cy-shy);
+  if(P&&S&&S.girl){ctx.save();ctx.translate(-Math.round(cx),-Math.round(cy));drawGirlArrow(cx,cy);ctx.restore();}
   if(!DUN)for(const l of leaves){
     if(l.ff){ // 螢火
       l.ph+=0.015;l.x+=Math.sin(l.ph*1.3)*0.35;l.y+=Math.cos(l.ph)*0.3-0.05;
