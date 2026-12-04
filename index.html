@@ -134,36 +134,108 @@ h2{margin:2px 0 10px;font-size:24px;color:#ffd27a;text-shadow:0 0 10px rgba(200,
 #rot .ph{font-size:56px;animation:spin 1.6s ease-in-out infinite}
 @keyframes spin{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (max-height:420px){h1{font-size:24px}.panel{padding:10px 14px}.help{font-size:12px}.card .ds{font-size:11px}.card .ic{font-size:24px}}
+
+#title.tmain{display:block;padding:0;background:#07030f;overflow:hidden}
+#title .tbg{position:absolute;inset:-5%;background:center 35%/cover no-repeat;filter:brightness(.6) saturate(1.05);animation:tkb 45s ease-in-out infinite alternate}
+@keyframes tkb{from{transform:scale(1)}to{transform:scale(1.09) translate(-2%,-1%)}}
+#title .tshade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,3,18,.94) 0%,rgba(8,3,18,.72) 32%,rgba(8,3,18,.12) 68%,rgba(8,3,18,.3)),linear-gradient(0deg,rgba(8,3,18,.75),transparent 35%)}
+#title .tfx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#title .tfx span{position:absolute;top:-4%;width:9px;height:7px;border-radius:70% 0;background:#ffc2da;opacity:.75;box-shadow:0 0 6px rgba(255,190,220,.6);animation:tfall linear infinite}
+@keyframes tfall{to{transform:translate(-90px,112vh) rotate(620deg)}}
+.tside{position:absolute;left:max(5vw,16px);top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;width:min(360px,88vw);z-index:2}
+.tlogo h1{font-size:clamp(34px,6vw,56px);text-align:left;margin:0;cursor:default}
+.tlogo .tsub{color:#d8c8f0;letter-spacing:8px;font-size:14px;margin:6px 0 26px 4px;text-align:left}
+.tmenu{display:flex;flex-direction:column}
+.tbtn{display:block;width:100%;text-align:left;font:inherit;background:transparent;border:none;border-left:3px solid transparent;color:#efe6ff;padding:9px 14px;margin:2px 0;cursor:pointer;transition:background .18s,padding .18s,border-color .18s;border-radius:0 10px 10px 0}
+.tbtn b{display:block;font-size:21px;letter-spacing:4px;text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.tbtn i{display:block;font-style:normal;font-size:12px;color:#b3a6cc;margin-top:2px}
+.tbtn:hover,.tbtn:focus-visible{background:linear-gradient(90deg,rgba(201,162,74,.3),rgba(201,162,74,0));border-left-color:#ffd27a;padding-left:22px;outline:none}
+.tbtn:hover b,.tbtn:focus-visible b{color:#ffd27a}
+.tbtn.dim b{color:#8d82a6}.tbtn.dim i{color:#6f6588}
+.tfoot{position:absolute;right:16px;bottom:12px;font-size:13px;color:#ffd27a;text-shadow:0 1px 4px #000;z-index:2}
+.tpage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,3,18,.5);padding:12px;z-index:3}
+.tpage .panel{max-width:660px;width:100%;max-height:92vh;overflow:auto;text-align:left}
+.tphead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.tphead h2{flex:1;margin:0;color:#ffd27a}
+.tback{font:inherit;font-weight:800;font-size:14px;border:1px solid #c9a24a;background:rgba(255,255,255,.06);color:#ffd27a;border-radius:10px;padding:6px 14px;cursor:pointer}
+.tsec{color:#ffd27a;font-weight:800;margin:14px 0 6px;font-size:15px;border-bottom:1px solid rgba(201,162,74,.35);padding-bottom:3px}
+.tnote{font-size:12px;color:#b3a6cc;margin-top:10px;line-height:1.6}
+.tbest{font-size:13px;line-height:1.8;color:#e2d6f6}
+.setrow{display:flex;flex-wrap:wrap;justify-content:center}
+.setrow .btn{font-size:15px;padding:8px 16px}
+.endg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.endc{background:rgba(255,255,255,.06);border:1px solid rgba(201,162,74,.45);border-radius:10px;padding:8px;text-align:center}
+.endc .ei{font-size:28px}.endc b{display:block;font-size:14px;color:#ffe6a8}.endc small{display:block;font-size:11px;color:#b3a6cc;margin-top:3px;line-height:1.4}
+.endc.lock{opacity:.6;border-style:dashed}.endc.lock b{color:#9a8fb4}
+.cgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.cgt{aspect-ratio:16/9;border-radius:8px;border:1px solid rgba(201,162,74,.5);background:#120a20 center/cover;cursor:pointer;position:relative;overflow:hidden;padding:0}
+.cgt span{position:absolute;left:0;right:0;bottom:0;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.8));padding:8px 6px 4px;text-align:left}
+.cgt.lock{cursor:default;display:flex;align-items:center;justify-content:center;color:#6f6588;font-size:22px}
+#cgView{position:absolute;inset:0;background:#000;z-index:5;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#cgView img{max-width:100%;max-height:100%;object-fit:contain}
+#cgView span{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:12px;color:#aaa}
+.ttabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ttabs button{font:inherit;font-size:14px;font-weight:700;border:1px solid rgba(201,162,74,.5);background:rgba(255,255,255,.05);color:#d8c8f0;border-radius:999px;padding:5px 14px;cursor:pointer}
+.ttabs button.on{background:#c9a24a;color:#1a1329}
+.slot .card{width:100%;max-width:none}
+.slotbtns{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.slotbtns .btn{font-size:15px;padding:8px 18px}
+.tempty{text-align:center;color:#b3a6cc;padding:24px 8px;line-height:1.8}
+@media (max-height:520px){.tlogo .tsub{margin-bottom:10px}.tbtn{padding:5px 14px}.tbtn b{font-size:18px}.tbtn i{display:none}}
 </style>
 </head>
 <body>
 <div id="stage"><div id="wrap"><canvas id="c"></canvas><div id="vig"></div><canvas id="h"></canvas></div></div>
 
-<div id="title" class="ov">
-  <div class="panel">
-    <h1>🌙 月下審判</h1>
-    <div class="sub">魔法少女倖存者・在審判之夜活下去</div>
-    <div class="help">
-      🕹️ <b>左半邊螢幕</b>：滑動虛擬搖桿，可以往八個方向移動<br>
-      💨 <b>右半邊螢幕</b>：點一下衝刺，衝刺的瞬間無敵<br>
-      ⚔️ 先選魔法少女，魔法會自動施放。撿靈魂碎片升級，每次升級三選一<br>
-      🌟 <b>Lv.10 覺醒</b>：每位魔法少女有兩種覺醒型態，各有專屬魔法<br>
-      🐾 <b>沉睡的魔物</b>：中庭裡有 3 隻沉睡的魔物，靠近才會醒來；打倒後可以得到使魔（撿東西、攻擊、補血）<br>
-      ✨ <b>魔法昇華</b>：一般魔法升到 Lv.5 滿級後，下次升級可以昇華成更強的禁忌魔法<br>
-      👑 撐過 <b>3:00</b> 會出現審判長，打倒 <b>6:00</b> 出現的最終審判長就通關。BOSS 跳起來時地上會出現紅圈，落地後的震波要用<b>衝刺穿過去</b>！<br>
-      🗺️ <b>冒險模式</b>：多層 Roguelike 冒險，沿路線圖挑選戰鬥、精英、營火、商人與事件，收集遺物<br>
-      ⌨️ 電腦：WASD／方向鍵移動，空白鍵衝刺，P 暫停
-    </div>
-    <div id="bestTxt" class="sub"></div>
-    <div id="titleCoins" class="sub" style="color:#ffd27a"></div>
-    <button class="btn" id="startBtn">開庭</button>
-    <button class="btn gray" id="shopBtn">🛒 商店</button>
-    <button class="btn gray hide" id="epiBtn">📖 後日談</button>
-    <button class="btn gray" id="fsBtn">全螢幕</button>
-    <button class="btn gray" id="styleBtn">角色造型：新版</button>
+<div id="title" class="ov tmain">
+  <div class="tbg" id="tbg"></div><div class="tshade"></div><div class="tfx" id="tfx"></div>
+  <div class="tside" id="tside">
+    <div class="tlogo"><h1>🌙 月下審判</h1><div class="tsub">魔女審判・倖存者</div></div>
+    <nav class="tmenu">
+      <button class="tbtn" id="startBtn"><b>開始遊戲</b><i>選擇魔法少女，踏入審判之夜</i></button>
+      <button class="tbtn" id="loadBtn"><b>載入遊戲</b><i id="loadSub">繼續進行中的冒險</i></button>
+      <button class="tbtn" id="shopBtn"><b>商店・衣櫥</b><i>強化能力、購買與試穿服裝</i></button>
+      <button class="tbtn" id="albumBtn"><b>回憶收藏</b><i>結局、CG 回想、後日談與紀錄</i></button>
+      <button class="tbtn" id="setBtn"><b>設定</b><i>音量、畫質、角色造型、全螢幕</i></button>
+      <button class="tbtn" id="infoBtn"><b>遊戲資訊</b><i>操作說明、遊戲系統、角色介紹</i></button>
+    </nav>
+  </div>
+  <div class="tfoot"><span id="titleCoins"></span></div>
+
+  <div class="tpage hide" id="pgLoad"><div class="panel">
+    <div class="tphead"><h2>📂 載入遊戲</h2><button class="tback">返回</button></div>
+    <div id="loadBox"></div>
+    <div class="tnote">冒險模式與續篇會在<b>每次回到路線圖時自動存檔</b>。存檔只會保留一份，開始新的冒險會覆蓋它。</div>
+  </div></div>
+
+  <div class="tpage hide" id="pgAlbum"><div class="panel">
+    <div class="tphead"><h2>📜 回憶收藏</h2><button class="tback">返回</button></div>
+    <div class="tsec">結局收集 <span id="endCnt"></span></div>
+    <div class="endg" id="endGrid"></div>
+    <div class="tsec">CG 回想</div>
+    <div class="cgg" id="cgGrid"></div>
+    <button class="btn gray hide" id="epiBtn">📖 後日談・回到自己家後的故事</button>
+    <div class="tsec">最佳紀錄</div>
+    <div id="bestTxt" class="tbest"></div>
+  </div></div>
+
+  <div class="tpage hide" id="pgSet"><div class="panel">
+    <div class="tphead"><h2>⚙️ 設定</h2><button class="tback">返回</button></div>
+    <div class="tsec">聲音</div>
     <label class="volrow">🔊 音效 <input type="range" id="volT" class="volsl" min="0" max="100" step="5"><span class="volv"></span></label>
     <label class="volrow">🎵 音樂 <input type="range" id="musT" class="volsl mussl" min="0" max="100" step="5"><span class="musv"></span></label>
-  </div>
+    <div class="setrow"><button class="btn gray" id="muteT">聲音：開</button></div>
+    <div class="tsec">畫面</div>
+    <div class="setrow"><button class="btn gray" id="qBtnT">畫質：高畫質</button><button class="btn gray" id="styleBtn">角色造型：新版</button><button class="btn gray" id="fsBtn">全螢幕</button></div>
+    <div class="tnote">存檔、金庫與設定都儲存在這台裝置的瀏覽器中。</div>
+  </div></div>
+
+  <div class="tpage hide" id="pgInfo"><div class="panel">
+    <div class="tphead"><h2>📖 遊戲資訊</h2><button class="tback">返回</button></div>
+    <div class="ttabs" id="infoTabs"></div>
+    <div id="infoBox" class="help"></div>
+  </div></div>
+  <div id="cgView" class="hide"><img alt=""><span>點一下關閉</span></div>
 </div>
 
 <div id="lvl" class="ov hide">
@@ -238,7 +310,7 @@ h2{margin:2px 0 10px;font-size:24px;color:#ffd27a;text-shadow:0 0 10px rgba(200,
     <div id="banter" class="banter hide"><div class="bic"></div><div class="btx"><b></b><span></span></div></div>
     <div class="sub">⚔️ 戰鬥　💀 精英（必得遺物）　🔥 營火　🛒 商人　❓ 事件　👑 魔王</div>
     <div id="mapRelics" class="sklist"></div>
-    <button class="btn gray" id="mapQuit">放棄冒險</button>
+    <button class="btn gray" id="mapSave">💾 存檔並回到主選單</button><button class="btn gray" id="mapQuit">放棄冒險</button>
   </div>
 </div>
 
@@ -1904,7 +1976,7 @@ function showMap(){
   $('mapBox').querySelectorAll('.mnode.av').forEach(b=>b.onclick=()=>{const [c,j]=b.dataset.k.split('-').map(Number);enterNode(M[c][j]);});
   $('mapRelics').innerHTML=RUN.relics.map(id=>`<span title="${RELIC[id].ds}">${RELIC[id].ic} ${RELIC[id].nm}</span>`).join('')||'<span style="opacity:.6">還沒有遺物</span>';
   $('map').classList.remove('hide');
-  showBanter();
+  showBanter(); saveRun();
 }
 
 // ====== 遊戲狀態 ======
@@ -2838,10 +2910,10 @@ function openClassSelect(){
 }
 function openStageSelect(cls){
   const box=$('stgCards'); box.innerHTML='';
-  {const ba=loadBest('adv');const c=makeCard({ic:'🗺️',nm:'冒險模式',ds:'四位少女在監牢中醒來。逃出地下監牢、闖過審判庭的多層冒險。每層選擇路線：戰鬥、精英、營火、商人、事件，收集遺物打造自己的流派。'+((SAVE.endings||[]).length?`　📜 結局 ${SAVE.endings.length}/4：${SAVE.endings.map(k=>ENDS[k].ic).join('')}`:''),
+  {const ba=loadBest('adv');const c=makeCard({ic:'🗺️',nm:'冒險模式',ds:'四位少女在監牢中醒來。逃出地下監牢、闖過審判庭的多層冒險。每層選擇路線：戰鬥、精英、營火、商人、事件，收集遺物打造自己的流派。'+(readRun()?'<br>⚠️ 開始後會覆蓋目前的冒險存檔。':'')+((SAVE.endings||[]).length?`　📜 結局 ${SAVE.endings.length}/4：${SAVE.endings.map(k=>ENDS[k].ic).join('')}`:''),
     tag:ba?(ba.win?'已完成 🏆':`最遠：第 ${ba.ch} 章 ${ba.col+1}/7`):'Roguelike・推薦',onclick:()=>{$('stg').classList.add('hide');startAdventure(cls);}});
     c.classList.add('evo');box.appendChild(c);}
-  if((SAVE.endings||[]).includes('true')){const c=makeCard({ic:'🕰️',nm:'續篇・天秤鐘塔',ds:'真結局之後的故事。一封黑色的信，把四人引向北方的鐘塔——去救回哨兵的妹妹。',
+  if((SAVE.endings||[]).includes('true')){const c=makeCard({ic:'🕰️',nm:'續篇・天秤鐘塔',ds:'真結局之後的故事。一封黑色的信，把四人引向北方的鐘塔——去救回哨兵的妹妹。'+(readRun()?'<br>⚠️ 開始後會覆蓋目前的冒險存檔。':''),
     tag:SAVE.sequel?'已完成 🏆':'第 3 章・新篇章',onclick:()=>{$('stg').classList.add('hide');startSequel(cls);}});c.classList.add('evo');box.appendChild(c);}
   for(const n of [1,2,3]){const st=STAGES[n], b=loadBest(n);
     const b1=loadBest(1), locked=(n===2&&!(b1&&b1.win))||(n===3&&!SAVE.sequel);
@@ -3029,6 +3101,7 @@ function skillTags0(){
 function openPause(){
   if(S.mode!=='play')return;
   S.mode='pause'; $('pauseSk').innerHTML=skillTags(); $('pause').classList.remove('hide');
+  $('quitBtn').textContent=RUN&&!RUN.dev?'🏠 回到主選單（從上次的路線圖繼續）':'放棄重來';
 }
 function closePause(){ $('pause').classList.add('hide'); S.mode='play'; input.dash=false; }
 function fmt(t){t=Math.floor(t);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');}
@@ -3038,9 +3111,10 @@ function saveBest(b,st){if(DEV_SB){DEV_SB[bestKey(st)]=JSON.stringify(b);return;
 function showBest(){
   const t=[1,2].map(n=>{const b=loadBest(n);return b?`${STAGES[n].nm}：${b.job||''} 存活 ${fmt(b.time)}・Lv.${b.lv}${b.win?'・已通關 🏆':''}`:'';}).filter(Boolean);
   const ba=loadBest('adv'); if(ba)t.push(`冒險模式：${ba.job||''} ${ba.win?'已完成 🏆':`最遠 第 ${ba.ch} 章 ${ba.col+1}/7`}`);
-  $('bestTxt').innerHTML=t.join('<br>');
+  $('bestTxt').innerHTML=t.join('<br>')||'<span style="color:#8d82a6">還沒有紀錄，快去挑戰吧！</span>';
   $('titleCoins').textContent=`💰 金庫：${SAVE.coins}　💎 碎片：${SAVE.shard}`;
   $('epiBtn').classList.toggle('hide',!(SAVE.endings||[]).includes('true'));
+  if(typeof tClose==='function'){tClose();updLoadSub();}
 }
 function endGame(win){
   if(S.mode==='over')return;
@@ -3048,6 +3122,7 @@ function endGame(win){
   ['lvl','adv','pause'].forEach(id=>$(id).classList.add('hide'));
   ['map','evt','story'].forEach(id=>$(id).classList.add('hide')); MENU_CB=null; if(STY)clearInterval(STY.iv);
   let nb=false, newEnd=false;
+  if(RUN&&!RUN.dev)clearRun();
   if(RUN){
     const b=loadBest('adv');
     if(!b||win&&!b.win||(!b.win&&RUN.depth>b.depth)){saveBest({depth:RUN.depth,ch:RUN.ch,col:RUN.col,lv:P.lv,win,job:jobName()},'adv');nb=true;}
@@ -3073,13 +3148,14 @@ $('shopBtn').onclick=()=>{initAudio();openShop('title');};
 $('overShopBtn').onclick=()=>openShop('over');
 $('shopBack').onclick=()=>{$('shop').classList.add('hide');if(shopFrom==='over')$('over').classList.remove('hide');else{showBest();$('title').classList.remove('hide');}};
 document.querySelectorAll('#shop .tab').forEach(t=>t.onclick=()=>{shopTab=t.dataset.t;renderShop();});
-$('mapQuit').onclick=()=>{$('map').classList.add('hide');endGame(false);};
+$('mapQuit').onclick=()=>{const b=$('mapQuit');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='再按一次確認放棄（存檔會刪除）';setTimeout(()=>{delete b.dataset.ok;b.textContent='放棄冒險';},3000);return;}delete b.dataset.ok;b.textContent='放棄冒險';$('map').classList.add('hide');endGame(false);};
+$('mapSave').onclick=()=>{saveRun();$('map').classList.add('hide');$('banter').classList.add('hide');RUN=null;MENU_CB=null;S.mode='title';showBest();$('title').classList.remove('hide');};
 $('styBox').onclick=()=>{if(STY&&STY.click)STY.click();};
 $('stgBack').onclick=()=>{$('stg').classList.add('hide');$('cls').classList.remove('hide');};
 $('clsBack').onclick=()=>{$('cls').classList.add('hide');$('title').classList.remove('hide');};
 $('againBtn').onclick=()=>{$('over').classList.add('hide');openClassSelect();};
 $('resumeBtn').onclick=closePause;
-$('quitBtn').onclick=()=>{$('pause').classList.add('hide');if(S.mode!=='over'&&P)bankCoins(false,false);RUN=null;MENU_CB=null;S.mode='title';showBest();$('title').classList.remove('hide');};
+$('quitBtn').onclick=()=>{$('pause').classList.add('hide');if(S.mode!=='over'&&P&&!(RUN&&!RUN.dev))bankCoins(false,false);RUN=null;MENU_CB=null;S.mode='title';showBest();$('title').classList.remove('hide');};
 // ====== 開發者模式：標題連點 5 下或網址加 ?dev ======
 const DEV={cls:'warrior'};
 function devRun(cls,ch){ // 建立一個測試用的冒險狀態
@@ -3128,6 +3204,82 @@ $('devExit').onclick=()=>{exitSandbox();$('dev').classList.add('hide');$('title'
 $('devClose').onclick=()=>{$('dev').classList.add('hide');$('title').classList.remove('hide');showBest();};
 if(/[?&]dev\b/.test(location.search))setTimeout(openDev,300);
 $('epiBtn').onclick=()=>{initAudio();$('title').classList.add('hide');playEpilogue(()=>{S.mode='title';$('title').classList.remove('hide');showBest();});};
+
+// ====== 主選單 ======
+function saveRun(){if(!RUN||RUN.dev||DEV_SB||!P)return;
+  try{localStorage.setItem('witchsurv_run',JSON.stringify({v:1,t:Date.now(),RUN,P,buddies:S.buddies||[]},(k,v)=>k==='tgt'?undefined:v));}catch(e){}}
+function readRun(){try{const d=JSON.parse(localStorage.getItem('witchsurv_run')||'null');return d&&d.RUN&&d.P&&CLS[d.P.cls]?d:null;}catch(e){return null;}}
+function clearRun(){try{localStorage.removeItem('witchsurv_run');}catch(e){}}
+function loadRun(){
+  const d=readRun(); if(!d)return; initAudio();
+  newGame(d.P.cls,2); RUN=d.RUN; Object.assign(P,d.P); P.inv=0; recalc();
+  S.buddies=(d.buddies||[]).map(b=>Object.assign(b,{x:P.x,y:P.y,tgt:null}));
+  S.kills=RUN.kills||0; S.coins=RUN.coins||0;
+  $('title').classList.add('hide'); showMap();
+}
+function runInfo(d){const R=d.RUN,c=CLS[d.P.cls],st=STAGES[STG(R.ch)];
+  return {nm:(R.seq?'🕰️ 續篇・天秤鐘塔':'🗺️ 冒險模式')+`　${c.ic} ${c.nm}`,
+    ds:`第 ${R.ch} 章・${st.nm}　路線 ${Math.min(7,(R.col||0)+1)}/7<br>Lv.${d.P.lv}　❤️ ${Math.round(d.P.hp)}/${d.P.maxHp}　💰 ${R.coins||0}　遺物 ${R.relics.length} 個`,
+    tag:'存檔時間：'+new Date(d.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};}
+function renderLoad(){
+  const box=$('loadBox'), d=readRun(); box.innerHTML='';
+  if(!d){box.innerHTML='<div class="tempty">目前沒有進行中的冒險。<br>從「開始遊戲」選擇冒險模式，回到路線圖時就會自動存檔。</div>';return;}
+  const I=runInfo(d), w=document.createElement('div'); w.className='slot';
+  w.appendChild(makeCard({cv:[d.P.cls,d.P.br||null],nm:I.nm,ds:I.ds,tag:I.tag,onclick:loadRun}));
+  const bt=document.createElement('div'); bt.className='slotbtns';
+  const go=document.createElement('button'); go.className='btn'; go.textContent='▶ 繼續冒險'; go.onclick=loadRun;
+  const del=document.createElement('button'); del.className='btn gray'; del.textContent='🗑️ 刪除存檔';
+  del.onclick=()=>{if(del.dataset.ok){clearRun();renderLoad();updLoadSub();}else{del.dataset.ok=1;del.textContent='再按一次確認刪除';}};
+  bt.append(go,del); w.appendChild(bt); box.appendChild(w);
+}
+function updLoadSub(){const d=readRun(),b=$('loadBtn');if(!b)return;
+  b.classList.toggle('dim',!d);
+  $('loadSub').textContent=d?`${d.RUN.seq?'續篇':'冒險模式'}・${CLS[d.P.cls].nm}・第 ${d.RUN.ch} 章 ${Math.min(7,(d.RUN.col||0)+1)}/7`:'目前沒有進行中的冒險';}
+const END_HINT={true:'四位少女之間的羈絆全部達到「好友」以上',bond:'和同伴們建立起羈絆，但還沒有到最深',rift:'和其中一位同伴的關係破裂',alone:'幾乎不和任何人親近，一個人走到最後'};
+const CG_LIST=[['prologue','序章・醒來的牢房',()=>!!loadBest('adv')],['interlude','間幕・通往地面的階梯',()=>{const b=loadBest('adv');return b&&(b.ch>=2||b.win);}],
+  ['end_true','真結局・四人的約定',()=>(SAVE.endings||[]).includes('true')],['end_bond','結局・月光下的自由',()=>(SAVE.endings||[]).includes('bond')],
+  ['end_rift','結局・各自的道路',()=>(SAVE.endings||[]).includes('rift')],['end_alone','結局・一個人的月光',()=>(SAVE.endings||[]).includes('alone')],
+  ['seq_prologue','續篇・致第五位魔女的妹妹',()=>(SAVE.endings||[]).includes('true')],['seq_finale','續篇・五人份的月光',()=>!!SAVE.sequel]];
+function renderAlbum(){
+  const got=SAVE.endings||[];
+  $('endCnt').textContent=`${got.length}/${Object.keys(ENDS).length}`;
+  $('endGrid').innerHTML=Object.keys(ENDS).map(k=>{const on=got.includes(k);
+    return `<div class="endc ${on?'':'lock'}"><div class="ei">${on?ENDS[k].ic:'🔒'}</div><b>${on?ENDS[k].nm:'？？？'}</b><small>${on?'已解鎖':'提示：'+END_HINT[k]}</small></div>`;}).join('');
+  const g=$('cgGrid'); g.innerHTML='';
+  for(const [k,nm,ok] of CG_LIST){const b=document.createElement('button');
+    if(CG[k]&&ok()){b.className='cgt';b.style.backgroundImage=`url(${CG[k]})`;b.innerHTML=`<span>${nm}</span>`;
+      b.onclick=()=>{const v=$('cgView');v.querySelector('img').src=CG[k];v.classList.remove('hide');};}
+    else{b.className='cgt lock';b.textContent='🔒';}
+    g.appendChild(b);}
+}
+$('cgView').onclick=()=>$('cgView').classList.add('hide');
+const INFO=[
+ ['操作說明',`🕹️ <b>手機・左半邊螢幕</b>：滑動虛擬搖桿，往八個方向移動<br>💨 <b>手機・右半邊螢幕</b>：點一下衝刺，衝刺的瞬間無敵<br>⌨️ <b>電腦</b>：WASD／方向鍵移動，空白鍵衝刺，P 或 Esc 暫停<br>⚔️ 魔法會<b>自動施放</b>，你只要專心走位和衝刺<br>⏸️ 暫停選單可以調整音量、畫質，或回到主選單`],
+ ['遊戲系統',`💎 撿起魔物掉落的靈魂碎片升級，每次升級<b>三選一</b>新魔法或強化<br>🌟 <b>Lv.10 覺醒</b>：每位魔法少女有兩種覺醒型態，各有專屬魔法<br>✨ <b>魔法昇華</b>：一般魔法升到 Lv.5 滿級後，可以昇華成更強的禁忌魔法<br>🐾 <b>沉睡的魔物</b>：靠近才會醒來，打倒後可以收服成使魔（撿東西、攻擊、補血）<br>👑 <b>BOSS</b>：跳起來時地上會出現紅圈，落地的震波要用<b>衝刺穿過去</b><br>🚪 <b>地牢房間</b>：第一章的房間有門，清空後打開，運氣好能找到寶箱<br>💗 <b>羈絆</b>：和同伴的關係有十個階段（${TIER.slice(1).join('→')}），在地圖上碰到出現的少女、送禮、聊天、選擇事件都會提升。羈絆 2 以上會來支援戰鬥，7 以上會解鎖回憶<br>📜 <b>結局</b>：冒險的結局由四人之間的羈絆決定，共有 4 種<br>🛒 <b>商店</b>：用金庫的金幣永久強化能力，衣櫥可以購買與試穿服裝`],
+ ['遊戲模式',`🗺️ <b>冒險模式</b>：多層 Roguelike 冒險。四位少女在監牢中醒來，沿路線圖挑選戰鬥、精英、營火、商人與事件，收集遺物，逃出地下監牢並闖過審判庭<br>🕰️ <b>續篇・天秤鐘塔</b>：達成真結局後開放的第 3 章，去北方的鐘塔救回哨兵的妹妹<br>♾️ <b>無盡模式</b>：在單一關卡撐過 6:00，打倒最終審判長就通關。第 2、3 關需要先解鎖<br>📂 冒險模式和續篇會在回到路線圖時自動存檔，可以從「載入遊戲」繼續`],
+ ['角色介紹',null],
+ ['製作資訊',`🎮 <b>遊戲設計</b>：kong<br>💻 <b>程式</b>：Claude（Anthropic）<br>🎨 <b>美術</b>：角色、CG 與道具由 Gemini 生成，再加上點陣手繪與修圖<br>🎵 <b>音樂與音效</b>：遊戲內以 Web Audio 即時合成的原創曲<br>📦 單一 HTML 檔案，所有圖片都內嵌在檔案裡，不需要連網<br>🛠️ 在標題文字上連點 5 次可以開啟開發者模式（不影響原本的紀錄）`]];
+let INFO_TAB=0;
+function renderInfo(n){INFO_TAB=n;
+  $('infoTabs').innerHTML=INFO.map((t,i)=>`<button class="${i===n?'on':''}" data-i="${i}">${t[0]}</button>`).join('');
+  $('infoTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>renderInfo(+b.dataset.i));
+  $('infoBox').innerHTML=INFO[n][1]!==null?INFO[n][1]:Object.keys(CLS).map(k=>{const c=CLS[k];
+    return `<b style="color:#ffd27a">${c.ic} ${c.nm}</b>　HP ${c.hp}<br>${c.ds}<br><span style="color:#b3a6cc">覺醒：${BR[k].map(b=>b.nm).join('／')}</span>`;}).join('<br><br>');
+}
+function syncSet(){$('muteT').textContent='聲音：'+(muted?'關':'開');$('qBtnT').textContent=$('qBtn').textContent;updStyleBtn();}
+function tOpen(id){$('tside').classList.add('hide');document.querySelectorAll('#title .tpage').forEach(p=>p.classList.toggle('hide',p.id!==id));
+  if(id==='pgLoad')renderLoad(); if(id==='pgAlbum')renderAlbum(); if(id==='pgInfo')renderInfo(INFO_TAB); if(id==='pgSet')syncSet();}
+function tClose(){document.querySelectorAll('#title .tpage').forEach(p=>p.classList.add('hide'));$('cgView').classList.add('hide');$('tside').classList.remove('hide');}
+document.querySelectorAll('#title .tback').forEach(b=>b.onclick=()=>{tClose();showBest();});
+$('loadBtn').onclick=()=>{initAudio();tOpen('pgLoad');};
+$('albumBtn').onclick=()=>{initAudio();tOpen('pgAlbum');};
+$('setBtn').onclick=()=>{initAudio();tOpen('pgSet');};
+$('infoBtn').onclick=()=>{initAudio();tOpen('pgInfo');};
+$('muteT').onclick=()=>{$('muteBtn').onclick();syncSet();};
+$('qBtnT').onclick=()=>{$('qBtn').onclick();syncSet();};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&S.mode==='title'&&!$('title').classList.contains('hide')){if(!$('cgView').classList.contains('hide'))$('cgView').classList.add('hide');else if($('tside').classList.contains('hide')){tClose();showBest();}}});
+{const fx=$('tfx');for(let i=0;i<18;i++){const sp=document.createElement('span');sp.style.left=(Math.random()*110)+'%';sp.style.animationDuration=(9+Math.random()*10)+'s';sp.style.animationDelay=(-Math.random()*18)+'s';sp.style.transform=`scale(${0.6+Math.random()*0.8})`;fx.appendChild(sp);}
+ $('tbg').style.backgroundImage=`url(${CG.prologue})`;}
 $('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent='聲音：'+(muted?'關':'開');if(BGM.bus)BGM.bus.gain.setTargetAtTime(muted?0:MUSVOL*1.4,AC.currentTime,0.05);};
 let volT=0;
 document.querySelectorAll('.mussl').forEach(e=>{e.oninput=()=>{initAudio();bgmSetVol(e.value/100);if(muted&&MUSVOL>0){muted=false;$('muteBtn').textContent='聲音：開';if(BGM.bus)BGM.bus.gain.value=MUSVOL*1.4;}};});
