@@ -4102,8 +4102,8 @@ function motionOf(o,k){
     const CYC=Math.PI*2/180;
     st.ph=(st.ph||0)+(o.moving?(d>0.01?d*CYC:dt*150*CYC):dt*3*(st.mv||0));
   }
-  st.fx=st.fx===undefined?o.face:st.fx; st.fx+=Math.sign(o.face-st.fx)*Math.min(Math.abs(o.face-st.fx),dt*13); // 轉身：快速翻面
-  const fx=Math.abs(st.fx)<0.15?Math.sign(st.fx||o.face)*0.15:st.fx;
+  st.fx=st.fx===undefined?o.face:st.fx; st.fx+=Math.sign(o.face-st.fx)*Math.min(Math.abs(o.face-st.fx),dt*9); // 轉身（畫法見 drawImgGirl 的立體轉身）
+  const fx=(st.fx<0?-1:st.fx>0?1:o.face)*(0.62+0.38*Math.abs(st.fx)); // 轉身時寬度最少 62%，不會變成紙片
   const mv=st.mv, step=Math.abs(Math.sin(st.ph)), land=Math.cos(st.ph*2);
   const wf=k==='w'?0.12:1; // 有走路動畫格時，程式擺動減弱
   let dx=0, dy=step*2.4*mv*wf, rot=Math.sin(st.ph)*0.03*mv*wf+0.05*mv*o.face*wf, sx=1+0.035*mv*land*wf, sy=1-0.035*mv*land*wf;
@@ -4150,6 +4150,16 @@ function drawImgGirl(o,alpha){
   o.mo=st?motionOf(o,k):null; if(st)st.mo=o.mo;
   if(o.mo){const sh=1-o.mo.dy*0.04;shadow(o.x+o.mo.dx*0.5,o.y,13*sh);}else shadow(o.x,o.y,13);
   const imOf=p=>poseImg(o.cls,p,st)||set.f;
+  if(st&&o.mo&&st.fx!==undefined&&Math.abs(st.fx)<0.97&&!(st.fade<1&&st.prev!==st.pose)){ // 立體轉身：側面→正面→另一側，寬度不壓成紙片、兩個朝向交叉淡入，並輕輕一跳
+    const fx=st.fx, tr=1-Math.abs(fx), m=o.mo, keep={fx:m.fx,dy:m.dy,sx:m.sx};
+    const im=(k==='w'||k==='a')&&tr>0.3?set.f:imOf(k), kk=im===set.f?'f':k;
+    const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x), aR=sm((fx+0.4)/0.8);
+    m.dy+=2.6*Math.sin(Math.PI*Math.min(1,tr*1.15)); m.sx*=1+0.04*tr;
+    const w=0.62+0.38*Math.abs(fx);
+    const L=[[1,aR],[-1,1-aR]].sort((p,q)=>q[1]-p[1]); // 主要朝向不透明，另一個疊上去淡入，避免半透明
+    m.fx=L[0][0]*w;drawGirlImg(im,o.cls,kk,o,a0,0); if(L[1][1]>0.02){m.fx=L[1][0]*w;drawGirlImg(im,o.cls,kk,o,a0*L[1][1]*2,0);}
+    Object.assign(m,keep); return true;
+  }
   if(st&&st.fade<1&&st.prev!==st.pose){ // 交叉淡入，加一點擠壓回彈
     const f=st.fade, sq=0.06*(1-f);
     drawGirlImg(imOf(st.prev),o.cls,set[st.prev]?st.prev:'f',o,a0*(1-f),sq);
