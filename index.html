@@ -590,6 +590,18 @@ const INS={
   snare(f,t,d,v,o){const s=AC.createBufferSource();s.buffer=BGM.noise;const b=AC.createBiquadFilter();b.type='highpass';b.frequency.value=1600;const g=AC.createGain();env(g,t,0.002,v,0.13);s.connect(b);b.connect(g);g.connect(o);s.start(t);s.stop(t+0.2);},
   hat(f,t,d,v,o){const s=AC.createBufferSource();s.buffer=BGM.noise;const b=AC.createBiquadFilter();b.type='highpass';b.frequency.value=7500;const g=AC.createGain();env(g,t,0.001,v,0.035);s.connect(b);b.connect(g);g.connect(o);s.start(t);s.stop(t+0.06);},
   tick(f,t,d,v,o){const g=AC.createGain();env(g,t,0.001,v,0.04);g.connect(o);voice('square',f,t,0.06,g,f*1.5);},
+  piano(f,t,d,v,o){ // 柔和鋼琴：略帶非諧波的泛音＋隨時間變暗的音色＋延音踏板般的長尾音
+    const base=Math.min(4.2,2.8*Math.pow(262/f,0.45)), lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=0.4;
+    lp.frequency.setValueAtTime(Math.min(9000,f*7),t); lp.frequency.setTargetAtTime(Math.max(500,f*2.2),t+0.02,base*0.35); lp.connect(o);
+    const rel=t+Math.max(0.2,d);
+    [[1,1],[2,0.42],[3,0.2],[4,0.11],[5,0.05]].forEach(([k,a],j)=>{
+      const g=AC.createGain(), pk=v*a, tau=base/(1+0.7*j);
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(pk,t+0.005+j*0.001);
+      g.gain.setTargetAtTime(0.0001,t+0.006,tau); g.gain.setTargetAtTime(0.0001,rel,0.28);
+      g.connect(lp); const x=voice(j===0?'triangle':'sine',f*k*Math.sqrt(1+0.00035*k*k),t,Math.max(0.2,d)+1.6,g); if(j===0)x.detune.value=(Math.random()-0.5)*3;});
+    // 琴槌的輕柔觸鍵聲
+    const s=AC.createBufferSource();s.buffer=BGM.noise;const b=AC.createBiquadFilter();b.type='bandpass';b.frequency.value=Math.min(5000,f*3);b.Q.value=1.2;
+    const g=AC.createGain();env(g,t,0.002,v*0.06,0.03);s.connect(b);b.connect(g);g.connect(lp);s.start(t);s.stop(t+0.06);},
   drip(f,t,d,v,o){const g=AC.createGain();env(g,t,0.002,v,0.18);g.connect(o);const x=voice('sine',1700,t,0.2,g);x.frequency.exponentialRampToValueAtTime(2900,t+0.08);},
 };
 function play(ins,n,t,d,v,o){const f=typeof n==='number'?n:n2f(n);INS[ins](f,t,d,v,o);}
@@ -597,12 +609,17 @@ const CH={Am:['A','C','E'],Dm:['D','F','A'],E:['E','G#','B'],F:['F','A','C'],C:[
 const tok=s=>s.split(' ');
 // ---- 曲目 ----
 const TRACKS={
-  title:{bpm:92,spb:2,bars:8,per:6,chords:['Am','F','C','E','Am','Dm','E','Am'],
-    mel:['E5 - A5 - B5 C6','B5 - A5 - F5 -','G5 - E5 - C5 E5','G#5 - - - B4 -','A4 - C5 - E5 A5','F5 - E5 - D5 F5','E5 - D5 - B4 G#4','A4 - - - - -'].map(tok),
-    fn(b,i,t,o,sd){const c=CH[this.chords[b]],m=this.mel[b][i];
-      if(m!=='-')play('box',m,t,1,0.07,o);
-      if(i===0)play('box',c[0]+'3',t,1,0.05,o);
-      if(i===2||i===4)play('box',c[i===2?1:2]+'4',t,1,0.025,o);}},
+  title:{bpm:66,spb:2,bars:16,per:6, // 主畫面：柔和的鋼琴圓舞曲（3/4 拍）
+    chords:[['A','C','E'],['F','A','C'],['C','E','G'],['G','B','D'],['A','C','E'],['F','A','C'],['D','F','A'],['E','G#','B'],
+            ['F','A','C'],['G','B','D'],['E','G','B'],['A','C','E'],['D','F','A'],['G','B','D'],['C','E','G'],['E','G#','B']],
+    mel:['A4 - C5 - E5 -','F5 - - - E5 D5','E5 - - - G4 -','D5 - - - B4 -','A4 - C5 - E5 A5','G5 - F5 - E5 -','D5 - F5 - A5 -','G#5 - - - - -',
+         'A5 - - - G5 F5','G5 - - - D5 -','E5 - G5 - B5 -','A5 - - - E5 -','F5 - E5 - D5 -','B4 - D5 - G5 F5','E5 - - - - -','G#4 - B4 - D5 -'].map(tok),
+    fn(b,i,t,o,sd){const c=this.chords[b],m=this.mel[b][i],loop=Math.floor(BGM.step/(this.bars*this.per))%2, lo=NOTE[c[0]]>=NOTE.F?'2':'3';
+      // 左手：分解和弦
+      const arp=[c[0]+lo,c[2]+'3',c[1]+'4',c[2]+'4',c[1]+'4',c[2]+'3'][i];
+      play('piano',arp,t,sd*(i===0?4:1.8),i===0?0.036:0.017,o);
+      // 右手：旋律（第二輪加上高八度的輕聲重疊）
+      if(m!=='-'){const f=n2f(m);play('piano',f,t,sd*3.2,0.055,o);if(loop)play('piano',f*2,t+0.012,sd*2.5,0.014,o);}}},
   court:{bpm:150,spb:2,bars:16,per:6,chords:['Dm','Bb','C','A','Dm','Gm','A','Dm','Bb','F','Gm','A','Dm','Bb','A','Dm'],
     mel:['A4 - D5 - E5 F5','G5 - F5 - D5 -','E5 - C5 - G4 -','C#5 - - - A4 -','D5 - F5 - A5 -','Bb5 - A5 - G5 -','F5 E5 D5 - C#5 -','D5 - - - - -',
          'F5 - D5 - Bb4 -','C5 - F5 - A5 -','G5 - Bb5 - D5 -','E5 - C#5 - A4 -','A5 - G5 - F5 -','F5 E5 D5 - Bb4 -','C#5 - E5 - A5 G5','F5 - D5 - - -'].map(tok),
