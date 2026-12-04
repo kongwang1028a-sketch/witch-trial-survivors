@@ -578,6 +578,10 @@ function bgmSetVol(v){MUSVOL=Math.max(0,Math.min(1,v));try{localStorage.setItem(
 function env(g,t,a,peak,dec,hold){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);if(hold)g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(0.0001,t+a+(hold||0)+dec);}
 function voice(type,f,t,dur,out,filt){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);let n=o;
   if(filt){const b=AC.createBiquadFilter();b.type='lowpass';b.frequency.value=filt;o.connect(b);n=b;} n.connect(out);o.start(t);o.stop(t+dur+0.05);return o;}
+function vib(osc,t,rate,cents,delay,dur){ // 用自動化曲線做顫音（不額外接振盪器，避免瀏覽器在大量節點時爆音）
+  const n=Math.max(2,Math.ceil(dur*40)),c=new Float32Array(n),base=osc.detune.value;
+  for(let k=0;k<n;k++){const tt=k/40,amt=tt<delay?0:Math.min(1,(tt-delay)/0.3);c[k]=base+cents*amt*Math.sin(2*Math.PI*rate*tt);}
+  try{osc.detune.setValueCurveAtTime(c,t,dur);}catch(e){}}
 const INS={
   box(f,t,d,v,o){const g=AC.createGain();env(g,t,0.004,v,1.4);g.connect(o);voice('sine',f,t,1.5,g);const g2=AC.createGain();env(g2,t,0.002,v*0.35,0.4);g2.connect(o);voice('sine',f*4.01,t,0.5,g2);},
   harp(f,t,d,v,o){const g=AC.createGain();env(g,t,0.005,v,0.7);g.connect(o);voice('triangle',f,t,0.8,g);const g2=AC.createGain();env(g2,t,0.003,v*0.25,0.25);g2.connect(o);voice('sawtooth',f,t,0.3,g2,2200);},
@@ -590,6 +594,18 @@ const INS={
   snare(f,t,d,v,o){const s=AC.createBufferSource();s.buffer=BGM.noise;const b=AC.createBiquadFilter();b.type='highpass';b.frequency.value=1600;const g=AC.createGain();env(g,t,0.002,v,0.13);s.connect(b);b.connect(g);g.connect(o);s.start(t);s.stop(t+0.2);},
   hat(f,t,d,v,o){const s=AC.createBufferSource();s.buffer=BGM.noise;const b=AC.createBiquadFilter();b.type='highpass';b.frequency.value=7500;const g=AC.createGain();env(g,t,0.001,v,0.035);s.connect(b);b.connect(g);g.connect(o);s.start(t);s.stop(t+0.06);},
   tick(f,t,d,v,o){const g=AC.createGain();env(g,t,0.001,v,0.04);g.connect(o);voice('square',f,t,0.06,g,f*1.5);},
+  flute(f,t,d,v,o){ // 長笛：柔和起音＋延遲顫音＋氣音
+    const g=AC.createGain();env(g,t,0.07,v,0.28,Math.max(0,d-0.1));g.connect(o);
+    const x=voice('sine',f,t,d+0.4,g);vib(x,t,5.2,11,0.18,d+0.4);const g2=AC.createGain();g2.gain.value=0.12;g2.connect(g);voice('sine',f*2,t,d+0.4,g2);
+    const s=AC.createBufferSource();s.buffer=BGM.noise;s.loop=true;const b=AC.createBiquadFilter();b.type='bandpass';b.frequency.value=f*2;b.Q.value=3;const gn=AC.createGain();env(gn,t,0.05,v*0.08,0.2,Math.max(0,d-0.1));s.connect(b);b.connect(gn);gn.connect(o);s.start(t);s.stop(t+d+0.4);},
+  cello(f,t,d,v,o){ // 大提琴：慢起音的鋸齒波＋顫音
+    const g=AC.createGain();env(g,t,0.16,v,0.45,Math.max(0,d-0.16));const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(1800,f*5);lp.Q.value=0.8;g.connect(lp);lp.connect(o);
+    [-5,5].forEach(c=>{const x=voice('sawtooth',f,t,d+0.6,g);x.detune.value=c;vib(x,t,4.8,14,0.25,d+0.55);});},
+  clar(f,t,d,v,o){ // 單簧管：濾過的方波
+    const g=AC.createGain();env(g,t,0.025,v,0.09,Math.max(0,d-0.05));g.connect(o);const x=voice('square',f,t,d+0.2,g,Math.min(3200,f*3.5));vib(x,t,5.5,6,0.12,d+0.2);},
+  guitar(f,t,d,v,o){ // 撥弦：明亮起音後迅速變暗
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(8000,f*8),t);lp.frequency.exponentialRampToValueAtTime(Math.max(300,f*1.6),t+0.35);lp.connect(o);
+    const g=AC.createGain();env(g,t,0.003,v,Math.max(0.5,d));g.connect(lp);voice('sawtooth',f,t,Math.max(0.5,d)+0.1,g);const g2=AC.createGain();g2.gain.value=0.6;g2.connect(g);voice('triangle',f*1.002,t,Math.max(0.5,d)+0.1,g2);},
   piano(f,t,d,v,o){ // 柔和鋼琴：略帶非諧波的泛音＋隨時間變暗的音色＋延音踏板般的長尾音
     const base=Math.min(4.2,2.8*Math.pow(262/f,0.45)), lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=0.4;
     lp.frequency.setValueAtTime(Math.min(9000,f*7),t); lp.frequency.setTargetAtTime(Math.max(500,f*2.2),t+0.02,base*0.35); lp.connect(o);
@@ -665,36 +681,63 @@ function pianoTrack(o){return Object.assign({spb:2,bars:o.mel.length,fn(b,i,t,ou
   const c=CH[o.chords[b]],m=o.mel[b][i],loop=Math.floor(BGM.step/(this.bars*this.per))%2,a=o.arp[i];
   if(a){const [k,oc]=a,n=c[k],ov=(k===0&&oc===2&&NOTE[n]>=NOTE.F)?1:0;play('piano',n+(oc-ov),t,sd*(i===0?(o.bs||4):(o.as||1.8)),i===0?(o.bv||0.034):(o.av||0.016),out);}
   if(m!=='-'){const f=n2f(m);play('piano',f,t,sd*(o.ml||3),o.mv||0.05,out);if(loop&&o.oct)play('piano',f*2,t+0.012,sd*2.5,o.mv*0.25,out);}}},o);}
-const A8=[[0,2],[2,3],[1,4],[2,3],[0,3],[2,3],[1,4],[2,3]];
+// 從目前位置算到下一個音符之前的長度（跨小節）
+function hold(mel,b,i,sd){const per=mel[0].length;let n=1;for(;n<per*2;n++){const k=b*per+i+n,bb=Math.floor(k/per)%mel.length;if(mel[bb][k%per]!=='-')break;}return n*sd;}
 Object.assign(TRACKS,{
-  // 劇情對話：D 小調，帶一點謎團感
-  story:pianoTrack({bpm:72,per:8,mv:0.045,oct:true,chords:['Dm','Bb','F','C','Dm','Bb','Gm','A'],arp:A8,
-    mel:['A4 - - - D5 - E5 -','F5 - - - E5 - D5 -','C5 - - - F5 - A5 -','G5 - - - - - E5 -','F5 - E5 - D5 - A4 -','Bb4 - D5 - F5 - - -','G5 - F5 - E5 - D5 -','C#5 - - - E5 - - -'].map(tok)}),
-  // 結局：溫暖而感傷的抒情曲
-  ending:pianoTrack({bpm:63,per:8,mv:0.055,oct:true,bv:0.036,av:0.017,ml:3.6,
-    chords:['F','G','Em','Am','F','G','C','C','Am','Em','F','C','Dm','Em','F','G'],arp:[[0,2],[2,3],[1,4],[2,4],[0,4],[2,4],[1,4],[2,3]],
+  // 劇情：大提琴獨奏＋豎琴撥弦的固定音型，低沉神秘
+  story:{bpm:80,spb:2,bars:8,per:8,chords:['Dm','Dm','Bb','A','Dm','Gm','A','Dm'],
+    mel:['D4 - - - F4 - E4 -','D4 - - - A3 - - -','Bb3 - D4 - F4 - E4 D4','C#4 - - - E4 - - -','F4 - - - A4 - G4 F4','G4 - - - Bb4 - A4 G4','E4 - F4 - G4 - C#4 -','D4 - - - - - - -'].map(tok),
+    fn(b,i,t,o,sd){const c=CH[this.chords[b]],m=this.mel[b][i];
+      play('harp',(i%2?c[2]:c[0])+(i%4===3?'5':'4'),t,0.3,i%4===0?0.022:0.013,o);
+      if(i===0)play('pad',c[0]+'2',t,sd*7.6,0.03,o);
+      if(i===4&&b%2===1)play('bell',c[2]+'5',t,2,0.02,o);
+      if(m!=='-')play('cello',m,t,hold(this.mel,b,i,sd)*0.95,0.05,o);}},
+  // 營火：6/8 拍的撥弦吉他＋長笛，像圍著火堆
+  camp:{vol:1.25,bpm:56,spb:3,bars:8,per:6,chords:['F','C','Dm','Bb','F','C','Bb','C'],
+    mel:['C5 - F5 - - A5','G5 - - E5 - -','F5 - E5 D5 - -','D5 - - - - -','C5 - F5 - A5 C6','Bb5 - A5 G5 - -','F5 - G5 A5 - D5','E5 - - - - -'].map(tok),
+    fn(b,i,t,o,sd){const c=CH[this.chords[b]],m=this.mel[b][i];
+      const g=[[0,2],[2,3],[1,4],[2,4],[1,4],[2,3]][i],n=c[g[0]],oc=g[1]-((g[0]===0&&NOTE[n]>=NOTE.G)?1:0);
+      play('guitar',n+oc,t,sd*2.5,i===0?0.03:0.017,o);
+      if(m!=='-')play('flute',m,t,hold(this.mel,b,i,sd)*0.92,0.045,o);}},
+  // 商店：搖擺節奏的單簧管＋低音撥弦，輕快俏皮
+  shop:{vol:1.4,bpm:126,spb:2,bars:8,per:8,chords:['C','Am','Dm','G','C','F','G','C'],
+    mel:['E5 F5 G5 - E5 - C5 -','A5 - G5 - E5 - - -','F5 E5 D5 - A4 - D5 -','B4 - D5 - G5 - F5 -','E5 F5 G5 - C6 - G5 -','A5 G5 F5 - C5 - A4 -','B4 C5 D5 - G5 - B4 -','C5 - - - - - - -'].map(tok),
+    fn(b,i,t,o,sd){const c=CH[this.chords[b]],m=this.mel[b][i],sw=i%2?sd*0.3:0;
+      if(i===0||i===4)play('guitar',(i===0?c[0]:c[2])+(NOTE[i===0?c[0]:c[2]]>=NOTE.F?'1':'2'),t,sd*1.6,0.05,o);
+      if(i===2||i===6)c.forEach(n=>play('piano',n+'4',t,sd*0.7,0.013,o));
+      if(i%2)play('hat',0,t+sw,0,0.008,o);
+      if(m!=='-')play('clar',m,t+sw,hold(this.mel,b,i,sd)*0.8,0.03,o);}},
+  // 結局：前半鋼琴獨奏，後半弦樂與長笛一起湧上來
+  ending:{bpm:60,spb:2,bars:16,per:8,chords:['F','G','Em','Am','F','G','C','C','Am','Em','F','C','Dm','Em','F','G'],
     mel:['A4 - C5 - F5 - E5 -','D5 - - - G4 - B4 -','B4 - E5 - G5 - - -','E5 - - - A4 - C5 -','F5 - E5 - F5 - A5 -','G5 - - - D5 - G5 -','E5 - - - - - - -','G4 - C5 - E5 - G5 -',
-         'A5 - - - G5 - E5 -','G5 - - - B4 - E5 -','F5 - - - A5 - C6 -','G5 - - - E5 - - -','F5 - E5 - D5 - A4 -','G5 - F5 - E5 - B4 -','A5 - G5 - F5 - C5 -','D5 - - - G5 - B5 -'].map(tok)}),
-  // 後日談：回到家的溫暖日常（3/4 拍）
-  home:pianoTrack({bpm:92,per:6,mv:0.05,oct:true,chords:['G','Em','C','D','G','Em','Am','D'],arp:[[0,2],[2,3],[1,4],[2,4],[1,4],[2,3]],
-    mel:['B4 - D5 - G5 -','F#5 - E5 - B4 -','E5 - - - G5 -','F#5 - - - D5 -','G5 - B5 - A5 G5','E5 - G5 - - B4','C5 - E5 - A5 G5','F#5 - - - - -'].map(tok)}),
-  // 營火：慢板搖籃曲
-  camp:pianoTrack({bpm:60,per:6,mv:0.045,av:0.014,chords:['F','Dm','Bb','C','F','Am','Bb','C'],arp:[[0,2],[2,3],[1,4],[2,4],[1,4],[2,3]],
-    mel:['C5 - - - A4 -','D5 - - - F5 -','D5 - C5 - Bb4 -','C5 - - - - -','A5 - - - F5 -','E5 - - - C5 -','D5 - F5 - Bb5 -','G5 - - - E5 -'].map(tok)}),
-  // 商店：輕快的跳音
-  shop:pianoTrack({bpm:104,per:8,mv:0.042,ml:1.3,as:0.9,bs:1.6,bv:0.03,av:0.018,chords:['C','Am','F','G','C','Am','Dm','G'],
-    arp:[[0,2],null,[2,3],[1,4],[0,3],null,[2,3],[1,4]],
-    mel:['E5 - G5 - C6 - G5 -','A5 - - G5 E5 - C5 -','F5 - A5 - C6 - A5 -','G5 - - - D5 - B4 -','C5 - E5 - G5 - E5 -','A5 - G5 - E5 - C5 -','D5 - F5 - A5 - F5 -','G5 - B4 - - - - -'].map(tok)}),
-  // 落敗：安靜的輓歌
-  lament:pianoTrack({bpm:56,per:8,mv:0.045,av:0.013,ml:4,chords:['Am','F','Dm','E','Am','F','E','Am'],arp:[[0,2],null,[2,3],null,[1,4],null,[2,3],null],
-    mel:['E5 - - - C5 - - -','A4 - - - C5 - - -','D5 - F5 - E5 - D5 -','B4 - - - G#4 - - -','A4 - C5 - E5 - - -','F5 - - - E5 - C5 -','D5 - - - B4 - G#4 -','A4 - - - - - - -'].map(tok)}),
+         'A5 - - - G5 - E5 -','G5 - - - B4 - E5 -','F5 - - - A5 - C6 -','G5 - - - E5 - - -','F5 - E5 - D5 - A4 -','G5 - F5 - E5 - B4 -','A5 - G5 - F5 - C5 -','D5 - - - G5 - B5 -'].map(tok),
+    fn(b,i,t,o,sd){const c=CH[this.chords[b]],m=this.mel[b][i],big=b>=8;
+      const a=[[0,2],[2,3],[1,4],[2,4],[0,4],[2,4],[1,4],[2,3]][i],n=c[a[0]],oc=a[1]-((a[0]===0&&NOTE[n]>=NOTE.F)?1:0);
+      play('piano',n+oc,t,sd*(i===0?4:1.8),i===0?0.03:(big?0.011:0.016),o);
+      if(big&&i===0){c.forEach(x=>play('pad',x+'3',t,sd*7.8,0.016,o));play('cello',c[0]+'2',t,sd*7.6,0.04,o);}
+      if(b===8&&i===0)play('bell',c[0]+'6',t,3,0.025,o);
+      if(m!=='-'){const h=hold(this.mel,b,i,sd);if(big)play('flute',m,t,h*0.95,0.04,o);play('piano',m,t,sd*3.4,big?0.04:0.055,o);}}},
+  // 後日談：音樂盒＋鐵琴＋撥弦低音，可愛輕快的日常
+  home:{vol:1.9,bpm:112,spb:2,bars:8,per:8,chords:['G','Em','C','D','G','Em','Am','D'],
+    mel:['D5 - G5 - B5 - G5 -','A5 - G5 - E5 - - -','E5 - G5 - C6 - B5 -','A5 - - - F#5 - D5 -','B5 - D6 - B5 - G5 -','E5 - G5 - B5 - A5 -','C6 - B5 - A5 - E5 -','D5 - F#5 - A5 - - -'].map(tok),
+    fn(b,i,t,o,sd){const c=CH[this.chords[b]],m=this.mel[b][i];
+      if(i===0||i===4)play('guitar',(i===0?c[0]:c[2])+'2',t,sd*1.8,0.04,o);
+      if(i===2||i===6)play('bell',c[i===2?1:2]+'6',t,1.2,0.012,o);
+      if(m!=='-')play('box',m,t,1,0.055,o);}},
+  // 輓歌：大提琴獨奏，鋼琴只在小節開頭輕輕按下和弦
+  lament:{bpm:50,spb:2,bars:8,per:8,chords:['Am','F','Dm','E','Am','F','E','Am'],
+    mel:['E4 - - - C4 - - -','A3 - - - C4 - - -','D4 - F4 - E4 - D4 -','B3 - - - G#3 - - -','A3 - C4 - E4 - - -','F4 - - - E4 - C4 -','D4 - - - B3 - G#3 -','A3 - - - - - - -'].map(tok),
+    fn(b,i,t,o,sd){const c=CH[this.chords[b]],m=this.mel[b][i];
+      if(i===0){play('piano',c[0]+'2',t,sd*7,0.03,o);c.forEach(n=>play('piano',n+'4',t+0.03,sd*6,0.01,o));}
+      if(i===6&&b%4===3)play('bell',c[0]+'5',t,3,0.012,o);
+      if(m!=='-')play('cello',m,t,hold(this.mel,b,i,sd)*0.97,0.055,o);}},
 });
 let SCENE_BGM='story', OVER_BGM='lament';
 function bgmPlay(name){
   if(!AC)return; bgmInit(); if(BGM.cur===name)return;
   if(BGM.g){const og=BGM.g;og.gain.setTargetAtTime(0.0001,AC.currentTime,0.35);setTimeout(()=>{try{og.disconnect();}catch(e){}},3500);}
   BGM.cur=name; BGM.g=null; if(!name)return;
-  const g=AC.createGain();g.gain.setValueAtTime(0.0001,AC.currentTime);g.gain.setTargetAtTime(1,AC.currentTime+0.05,0.4);
+  const g=AC.createGain();g.gain.setValueAtTime(0.0001,AC.currentTime);g.gain.setTargetAtTime(TRACKS[name].vol||1,AC.currentTime+0.05,0.4);
   g.connect(BGM.bus);const sd=AC.createGain();sd.gain.value=0.6;g.connect(sd);sd.connect(BGM.rev);
   BGM.g=g;BGM.step=0;BGM.nextT=AC.currentTime+0.12;
 }
