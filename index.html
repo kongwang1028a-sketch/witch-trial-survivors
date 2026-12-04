@@ -605,7 +605,7 @@ const INS={
   drip(f,t,d,v,o){const g=AC.createGain();env(g,t,0.002,v,0.18);g.connect(o);const x=voice('sine',1700,t,0.2,g);x.frequency.exponentialRampToValueAtTime(2900,t+0.08);},
 };
 function play(ins,n,t,d,v,o){const f=typeof n==='number'?n:n2f(n);INS[ins](f,t,d,v,o);}
-const CH={Am:['A','C','E'],Dm:['D','F','A'],E:['E','G#','B'],F:['F','A','C'],C:['C','E','G'],G:['G','B','D'],Bb:['Bb','D','F'],A:['A','C#','E'],Gm:['G','Bb','D'],Em:['E','G','B'],B:['B','D#','F#'],Cm:['C','Eb','G'],Ab:['Ab','C','Eb'],Fm:['F','Ab','C']};
+const CH={D:['D','F#','A'],Bm:['B','D','F#'],Eb:['Eb','G','Bb'],Am:['A','C','E'],Dm:['D','F','A'],E:['E','G#','B'],F:['F','A','C'],C:['C','E','G'],G:['G','B','D'],Bb:['Bb','D','F'],A:['A','C#','E'],Gm:['G','Bb','D'],Em:['E','G','B'],B:['B','D#','F#'],Cm:['C','Eb','G'],Ab:['Ab','C','Eb'],Fm:['F','Ab','C']};
 const tok=s=>s.split(' ');
 // ---- 曲目 ----
 const TRACKS={
@@ -660,6 +660,36 @@ const TRACKS={
       play('box',[c[0],c[1],c[2],c[1]][i%4]+(i<4?'4':'5'),t,1,0.018,o);
       if(m!=='-')play('box',m,t,1,0.06,o);}},
 };
+// ---- 鋼琴曲目（與主畫面同一種合成鋼琴） ----
+function pianoTrack(o){return Object.assign({spb:2,bars:o.mel.length,fn(b,i,t,out,sd){
+  const c=CH[o.chords[b]],m=o.mel[b][i],loop=Math.floor(BGM.step/(this.bars*this.per))%2,a=o.arp[i];
+  if(a){const [k,oc]=a,n=c[k],ov=(k===0&&oc===2&&NOTE[n]>=NOTE.F)?1:0;play('piano',n+(oc-ov),t,sd*(i===0?(o.bs||4):(o.as||1.8)),i===0?(o.bv||0.034):(o.av||0.016),out);}
+  if(m!=='-'){const f=n2f(m);play('piano',f,t,sd*(o.ml||3),o.mv||0.05,out);if(loop&&o.oct)play('piano',f*2,t+0.012,sd*2.5,o.mv*0.25,out);}}},o);}
+const A8=[[0,2],[2,3],[1,4],[2,3],[0,3],[2,3],[1,4],[2,3]];
+Object.assign(TRACKS,{
+  // 劇情對話：D 小調，帶一點謎團感
+  story:pianoTrack({bpm:72,per:8,mv:0.045,oct:true,chords:['Dm','Bb','F','C','Dm','Bb','Gm','A'],arp:A8,
+    mel:['A4 - - - D5 - E5 -','F5 - - - E5 - D5 -','C5 - - - F5 - A5 -','G5 - - - - - E5 -','F5 - E5 - D5 - A4 -','Bb4 - D5 - F5 - - -','G5 - F5 - E5 - D5 -','C#5 - - - E5 - - -'].map(tok)}),
+  // 結局：溫暖而感傷的抒情曲
+  ending:pianoTrack({bpm:63,per:8,mv:0.055,oct:true,bv:0.036,av:0.017,ml:3.6,
+    chords:['F','G','Em','Am','F','G','C','C','Am','Em','F','C','Dm','Em','F','G'],arp:[[0,2],[2,3],[1,4],[2,4],[0,4],[2,4],[1,4],[2,3]],
+    mel:['A4 - C5 - F5 - E5 -','D5 - - - G4 - B4 -','B4 - E5 - G5 - - -','E5 - - - A4 - C5 -','F5 - E5 - F5 - A5 -','G5 - - - D5 - G5 -','E5 - - - - - - -','G4 - C5 - E5 - G5 -',
+         'A5 - - - G5 - E5 -','G5 - - - B4 - E5 -','F5 - - - A5 - C6 -','G5 - - - E5 - - -','F5 - E5 - D5 - A4 -','G5 - F5 - E5 - B4 -','A5 - G5 - F5 - C5 -','D5 - - - G5 - B5 -'].map(tok)}),
+  // 後日談：回到家的溫暖日常（3/4 拍）
+  home:pianoTrack({bpm:92,per:6,mv:0.05,oct:true,chords:['G','Em','C','D','G','Em','Am','D'],arp:[[0,2],[2,3],[1,4],[2,4],[1,4],[2,3]],
+    mel:['B4 - D5 - G5 -','F#5 - E5 - B4 -','E5 - - - G5 -','F#5 - - - D5 -','G5 - B5 - A5 G5','E5 - G5 - - B4','C5 - E5 - A5 G5','F#5 - - - - -'].map(tok)}),
+  // 營火：慢板搖籃曲
+  camp:pianoTrack({bpm:60,per:6,mv:0.045,av:0.014,chords:['F','Dm','Bb','C','F','Am','Bb','C'],arp:[[0,2],[2,3],[1,4],[2,4],[1,4],[2,3]],
+    mel:['C5 - - - A4 -','D5 - - - F5 -','D5 - C5 - Bb4 -','C5 - - - - -','A5 - - - F5 -','E5 - - - C5 -','D5 - F5 - Bb5 -','G5 - - - E5 -'].map(tok)}),
+  // 商店：輕快的跳音
+  shop:pianoTrack({bpm:104,per:8,mv:0.042,ml:1.3,as:0.9,bs:1.6,bv:0.03,av:0.018,chords:['C','Am','F','G','C','Am','Dm','G'],
+    arp:[[0,2],null,[2,3],[1,4],[0,3],null,[2,3],[1,4]],
+    mel:['E5 - G5 - C6 - G5 -','A5 - - G5 E5 - C5 -','F5 - A5 - C6 - A5 -','G5 - - - D5 - B4 -','C5 - E5 - G5 - E5 -','A5 - G5 - E5 - C5 -','D5 - F5 - A5 - F5 -','G5 - B4 - - - - -'].map(tok)}),
+  // 落敗：安靜的輓歌
+  lament:pianoTrack({bpm:56,per:8,mv:0.045,av:0.013,ml:4,chords:['Am','F','Dm','E','Am','F','E','Am'],arp:[[0,2],null,[2,3],null,[1,4],null,[2,3],null],
+    mel:['E5 - - - C5 - - -','A4 - - - C5 - - -','D5 - F5 - E5 - D5 -','B4 - - - G#4 - - -','A4 - C5 - E5 - - -','F5 - - - E5 - C5 -','D5 - - - B4 - G#4 -','A4 - - - - - - -'].map(tok)}),
+});
+let SCENE_BGM='story', OVER_BGM='lament';
 function bgmPlay(name){
   if(!AC)return; bgmInit(); if(BGM.cur===name)return;
   if(BGM.g){const og=BGM.g;og.gain.setTargetAtTime(0.0001,AC.currentTime,0.35);setTimeout(()=>{try{og.disconnect();}catch(e){}},3500);}
@@ -675,8 +705,12 @@ function bgmTick(){
 }
 function bgmWant(){
   const vis=id=>{const e=$(id);return e&&!e.classList.contains('hide');};
-  if(vis('title')||vis('cls')||vis('dev')||(vis('shop')&&S.mode!=='over'&&!RUN))return 'title';
-  if(vis('story')||vis('map')||vis('evt')||S.mode==='over'||S.mode==='map'||S.mode==='adv')return 'calm';
+  if(vis('shop'))return 'shop';
+  if(vis('title')||vis('cls')||vis('dev'))return 'title';
+  if(vis('story'))return SCENE_BGM;
+  if(vis('over')||S.mode==='over')return OVER_BGM;
+  if(vis('evt')){const t=$('evtTitle').textContent;if(t.includes('營火'))return 'camp';if(t.includes('商人')||t.includes('🛒'))return 'shop';}
+  if(vis('map')||vis('evt')||S.mode==='map'||S.mode==='adv')return 'calm';
   if(S.boss)return 'boss';
   return S.stage===2?'dungeon':S.stage===3?'tower':'court';
 }
@@ -1946,10 +1980,11 @@ function sceneEpilogue(){
 }
 function playEpilogue(done){
   const sv=RUN; RUN=null; const sc=sceneEpilogue(); let i=0;
-  const next=()=>{if(i<sc.length)playScene(sc[i++],next);else{RUN=sv;done&&done();}};
+  const next=()=>{if(i<sc.length)playScene(Object.assign(sc[i++],{bgm:'home'}),next);else{RUN=sv;done&&done();}};
   next();
 }
 function playScene(sc,done){
+  SCENE_BGM=sc.bgm||(sc.cg==='end_alone'?'lament':sc.cg&&/^(end_|seq_finale)/.test(sc.cg)?'ending':'story');
   S.mode='evt'; if(RUN){RUN.after=null; RUN.done=null;} $('map').classList.add('hide'); $('evt').classList.add('hide');
   $('styTitle').textContent=sc.t; setSpeaker(null); $('styOpts').innerHTML=''; $('styFx').classList.add('hide'); $('styWallet').textContent=sc.sub||(RUN?wallet():'');
   const so=$('story'); if(sc.cg&&CG[sc.cg]){so.style.backgroundImage=`url(${CG[sc.cg]})`;so.classList.add('cg');}else{so.style.backgroundImage='';so.classList.remove('cg');}
@@ -3135,6 +3170,7 @@ function showBest(){
   if(typeof tClose==='function'){tClose();updLoadSub();}
 }
 function endGame(win){
+  OVER_BGM=win?'ending':'lament';
   if(S.mode==='over')return;
   S.mode='over';
   ['lvl','adv','pause'].forEach(id=>$(id).classList.add('hide'));
