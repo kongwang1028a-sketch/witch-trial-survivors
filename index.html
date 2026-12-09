@@ -1029,7 +1029,7 @@ function startAdventure(cls){
   newGame(cls,2);
   RUN={cls,ch:1,map:genMap(1),pos:null,col:0,depth:0,relics:[],coins:0,time:0,kills:0,bossKills:0,curse:0,hits:0,fang:0,seenEv:[],trust:{},met:[]};
   for(const k in CLS)if(k!==cls)RUN.trust[k]=0;
-  playScene(scenePrologue(cls),()=>{enterNode(RUN.map[0][0]);if(upLv('start'))S.pendingLv=1;});
+  playScene(scenePrologue(cls),()=>drawFate(()=>{enterNode(RUN.map[0][0]);if(upLv('start'))S.pendingLv+=1;}));
 }
 function startFloor(node){
   const ch=RUN.ch, stg=STG(ch), keepB=(S&&S.buddies)||[];
@@ -1042,7 +1042,19 @@ function startFloor(node){
      adv:{type:node.t,obj:node.t==='battle'?(node.obj||'survive'):null,t0,end:t0+70,done:false,after:false,clearT:2.2}};
   for(const b of keepB){b.x=P.x;b.y=P.y;b.tgt=null;}
   snapCam(); if(DUN)updFlow();
+  if(RUN.bonusLv){S.pendingLv+=RUN.bonusLv;RUN.bonusLv=0;}
+  if(fate('sun'))P.hp=Math.min(P.maxHp,P.hp+Math.round(P.maxHp*0.15));
+  if(DUN&&Math.random()<0.45)placeCrack();
+  S.catT=0;
   if(node.t==='boss')spawnBoss(ch>=2);
+  if(node.t==='boss'&&S.boss){
+    if(ch===1&&hasF('oldman')){S.boss.hp=Math.round(S.boss.hp*0.8);banner('👴 老人的沙子遮住了提燈：典獄長生命 -20%');}
+    if(ch===2&&hasF('defendant')){RUN.guard=1;}
+  }
+  if(node.t==='battle'&&RUN.bounty){const E=ELITES[stg][Math.floor(Math.random()*ELITES[stg].length)], q=elitePos();
+    const e=spawnEnemy(E.type,q.x,q.y,{field:true,sleep:false,elite:true,bounty:true,lair:{x:q.x,y:q.y},state:'walk',act:2,nm:'賞金獵人',ic:'🎯'});
+    e.fly=false; e.hp=e.maxHp=Math.round(ET[E.type].hp*(1+S.t/200)*0.8);
+    setTimeout(()=>banner('🎯 賞金獵人追來了！「偷東西的魔女，就是妳吧？」'),2700);}
   else if(node.t==='elite'){
     const E=ELITES[stg][Math.floor(Math.random()*ELITES[stg].length)], q=elitePos();
     const e=spawnEnemy(E.type,q.x,q.y,{field:true,sleep:false,elite:true,lair:{x:q.x,y:q.y},state:'walk',act:2,nm:'精英・'+E.nm,ic:E.ic});
@@ -1066,6 +1078,30 @@ function setupObj(o,t0){
     banner('🔮 站在儀式陣中，累積 18 秒！');}
   else banner('⚔️ 撐過 70 秒！');
 }
+// ---- 環境彩蛋 ----
+function placeCrack(){const c=[];for(let y=1;y<DROWS-1;y++)for(let x=1;x<DCOLS-1;x++){const i=y*DCOLS+x;if(DUN.g[i]||!DUN.g[i+DCOLS]||DUN.wdeco[i])continue;const d=DUN.dist[i+DCOLS];if(d>=8&&d<1e9)c.push(i);}
+  if(c.length){const i=c[Math.floor(Math.random()*c.length)];DUN.wdeco[i]='crack';DUN.crack={i,hit:0};}}
+function updEggs(dt){
+  if(!RUN||RUN.dev)return;
+  // 審判庭：在中央魔法陣靜靜站 13 秒 → 黑貓
+  if(S.stage===1&&!DUN&&!hasF('cat')&&!S.boss){const d=Math.hypot(P.x-MAPW/2,(P.y-MAPH/2)/0.55);
+    if(d<60&&!P.moving&&P.dashT<=0)S.catT=(S.catT||0)+dt;else S.catT=0;
+    if(S.catT>=13){S.catT=0;flag('cat');const nw=foundEgg('cat');givePet('fluff');banner('🐈‍⬛ 魔法陣裡走出一隻黑貓。牠看了妳一眼，決定跟著妳了');flashScr(0.3,'200,160,255');puff(MAPW/2,MAPH/2,'#c8a0ff',40,220);if(nw)setTimeout(()=>banner('🥚 發現彩蛋：魔法陣的黑貓'),2700);}}
+  // 地牢：對著有裂縫的牆衝刺三次 → 密室
+  const C=DUN&&DUN.crack; if(C&&C.hit<3){const tx=C.i%DCOLS,ty=(C.i/DCOLS|0),wx=(tx+0.5)*DT,wy=(ty+1)*DT;
+    if(P.dashT>0&&!P.crackHit&&Math.abs(P.x-wx)<DT*0.7&&P.y-wy<26&&P.y>wy-4){P.crackHit=true;C.hit++;S.shake=0.25;sfx.boom();puff(wx,wy-12,'#a89a8a',14,140);
+      if(C.hit<3)num(wx,wy-30,C.hit===1?'咚……空心的？':'裂縫變大了！',true,'#d8c8b0');
+      else{DUN.wdeco[C.i]='hole';const first=!hasF('wall');flag('wall');const nw=foundEgg('wall');
+        banner('🧱 牆壁崩塌了——後面是一間被遺忘的密室！');for(let k=0;k<16;k++)dropOrb(wx+rand(-50,50),wy+rand(8,40),'coin',3);dropOrb(wx,wy+24,'chest',first?1:0);if(first)dropOrb(wx+30,wy+28,'egg',1);
+        if(nw)setTimeout(()=>banner('🥚 發現彩蛋：地牢的密室'),2700);}}
+    if(P.dashT<=0)P.crackHit=false;}
+  // 鐘塔：十二點整站在大鐘正中央 → 時間停止
+  if(S.stage===3&&!S.clockUsed){const k=((S.t*0.05)%(Math.PI*2)+Math.PI*2)%(Math.PI*2),near=Math.min(k,Math.PI*2-k)<0.07;
+    if(near&&Math.hypot(P.x-MAPW/2,(P.y-MAPH/2)/0.55)<50){S.clockUsed=1;S.tstop=5;flag('clock');const nw=foundEgg('clock');
+      for(const e of S.enemies){e.frzT=Math.max(e.frzT||0,5);e.stopT=5;}S.eprojs=[];S.hazards=[];
+      banner('🕰️ 十二點整——時間停止了');flashScr(0.6,'200,220,255');tone(1568,0.8,'sine',0.06,-800);if(nw)setTimeout(()=>banner('🥚 發現彩蛋：十二點整的大鐘'),2700);}}
+  if(S.tstop>0){S.tstop-=dt;for(const e of S.enemies)if(!e.dead)e.frzT=Math.max(e.frzT||0,0.1);}
+}
 function updObj(dt){
   const A=S.adv; if(!A||A.done||A.type!=='battle')return;
   if(S.pages){for(const g of S.pages){if(g.got)continue;g.ph+=dt;
@@ -1080,6 +1116,8 @@ function updObj(dt){
     if(R.p>=R.need)floorClear('ritual');}
 }
 function drawObjs(){
+  if(S.catT>5){const a=Math.min(1,(S.catT-5)/3)*(0.6+Math.sin(S.t*3)*0.3),x=MAPW/2,y=MAPH/2-4;ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#ffe066';
+    for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(x+s*8,y,4,Math.abs(Math.sin(S.t*0.7))<0.08?0.6:3,0,0,Math.PI*2);ctx.fill();}ctx.restore();addGlow(x,y,30,'255,220,100',0.25*a);}
   if(!S.adv)return;
   const R=S.ritual; if(R&&!S.adv.done&&IMG.fx_ritual){const k=R.p/R.need;ctx.save();ctx.globalAlpha=R.inn?1:0.8;fxI('fx_ritual',R.x,R.y,R.r*2.3);
     if(R.inn){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.3+Math.sin(S.t*6)*0.15;fxI('fx_ritual',R.x,R.y,R.r*2.3);}ctx.restore();
@@ -1125,7 +1163,7 @@ function afterFloor(){
   }else{const cs=nextCompanion(), need=RUN.ch===1?2:3, late=RUN.col>=(RUN.ch===1?2:3);
     if(cs&&(Math.random()<0.4||(late&&RUN.met.length<need)))playCompanion(cs,showMap);else showMap();}
 }
-const rPrice=n=>Math.round(n*(hasR('greed')?1.5:1));
+const rPrice=n=>Math.round(n*(hasR('greed')?1.5:1)*(fate('hermit')?0.7:1)*(hasF('stole')?1.4:1));
 function spend(n){RUN.coins-=n;S.coins=RUN.coins;}
 function gainC(n){RUN.coins+=n;S.coins=RUN.coins;}
 function wallet(){return `❤️ ${Math.ceil(P.hp)}/${P.maxHp}　💰 ${RUN.coins}　🧳 遺物 ${RUN.relics.length}`;}
@@ -1154,7 +1192,11 @@ function showChoice(title,text,opts,foot){
 function enterNode(n){
   RUN.pos={c:n.c,j:n.j}; RUN.col=n.c; n.vis=true; $('map').classList.add('hide');
   hideBanter();
-  if(n.t==='boss'&&BOSS_TALK[RUN.ch]&&!RUN.dev){playScene(bossScene(RUN.ch,'intro'),()=>startFloor(n));return;}
+  if(n.t==='boss'&&BOSS_TALK[RUN.ch]&&!RUN.dev){playScene(bossScene(RUN.ch,'intro'),()=>{
+    if(!canPersuade()){startFloor(n);return;}
+    showChoice('⚖️ 最終審判','審判長的法槌停在半空中。<br>燒掉的判決書、告解室裡的真心話、同伴們的信任——也許，還有不用戰鬥的方法？',[
+      {ic:'⚖️',nm:'說服審判長',ds:'把妳走到這裡的一切，放上天秤',tag:'隱藏',go:()=>playScene(scenePersuade(),()=>{RUN.ending='verdict';RUN.bossKills++;endGame(true);})},
+      {ic:'⚔️',nm:'迎戰',ds:'用力量證明自己',go:()=>startFloor(n)}]);});return;}
   if(n.t==='battle'||n.t==='elite'||n.t==='boss'){startFloor(n);return;}
   RUN.depth++;
   const cs=nextCompanion();
@@ -1180,7 +1222,12 @@ function openMerchant(){
   for(const k of RUN.met){if(RUN.trust[k]<0)continue;const g=GIFT[k],c=rPrice(60),done=RUN.gifted[k];
     o.push({ic:g.ic,nm:g.nm,ds:`送給${GNAME[k]}，好感 +2`,tag:done?'已送出':`禮物・💰 ${c}`,ok:!done&&RUN.coins>=c,go:()=>{spend(c);RUN.gifted[k]=1;
       playStory({t:`${g.ic} 送給${GNAME[k]}的禮物`,who:k,lines:[[k,g.say],[N,g.act]],opts:[{t:'微笑',go:()=>[[N,'妳們相視一笑。'],addTrust(k,2)]}]});RUN.done=openMerchant;}});}
-  showChoice('🛒 地下商人','「嘿嘿，客人要點什麼？」',o,{nm:'離開',go:showMap});
+  if(!hasF('stole')&&st.relics.some(id=>!st.sold[id]))o.push({ic:'🫳',nm:'順手牽羊',ds:'趁商人轉身時，偷偷拿走一件遺物……',tag:'？',go:()=>{
+    flag('stole'); const id=st.relics.find(x=>!st.sold[x]);
+    if(chance(0.55)){st.sold[id]=1;addRelic(id);showChoice('🫳 得手了',`妳把 ${RELIC[id].ic}「${RELIC[id].nm}」塞進袖子裡。商人什麼也沒發現……大概吧。<br><span style="opacity:.75">遠處，好像有人在記下妳的長相。</span>`,[{ic:'➡️',nm:'快走',ds:'回到路線圖',go:showMap}]);}
+    else{const lose=Math.round(RUN.coins*0.4);spend(lose);P.hp=Math.max(1,P.hp-Math.round(P.maxHp*0.15));showChoice('💢 被抓到了','「小偷！」商人一把抓住妳的手，把錢包搶走了一大半。<br>妳被狠狠推出了店門。',[{ic:'➡️',nm:'離開',ds:`💰 失去 ${lose} 金幣、💔 受了點傷`,go:showMap}]);}
+    RUN.bounty=1;}});
+  showChoice('🛒 地下商人',hasF('stole')?'「……又是妳。價錢翻倍。不買就滾。」<br><span style="opacity:.75">（商人公會把妳列進了黑名單：價格 +40%）</span>':'「嘿嘿，客人要點什麼？」',o,{nm:'離開',go:showMap});
 }
 function upgradable(){return Object.keys(P.sk).filter(k=>(SK[k].t==='w'||SK[k].t==='p')&&P.sk[k]<5&&!P.sk[k+'X']);}
 function evtMsg(t,x){showChoice(t,x,[{ic:'➡️',nm:'繼續',ds:'回到路線圖',go:showMap}]);}
@@ -1197,7 +1244,46 @@ const FX={ // 效果：每個回傳一行說明，結算畫面顯示
   pet:()=>{givePet();const b=S.buddies[S.buddies.length-1];return '🐾 新的使魔加入了冒險';},
   lvup:()=>{RUN.after=()=>{S.pendingLv=1;MENU_CB=showMap;openLevelUp();};return '📖 立即升級一次（三選一）';},
 };
-const chance=p=>Math.random()<p;
+const chance=p=>Math.random()<p+(fate('wheel')?0.25:0);
+// ---- 選擇的回響：RUN.flags 記錄重要選擇，後面的章節會回來找妳 ----
+function flag(k){(RUN.flags||(RUN.flags={}))[k]=1;return '🔮 這個選擇，也許會在某處留下回響……';}
+const hasF=k=>!!(RUN&&RUN.flags&&RUN.flags[k]);
+// ---- 彩蛋（永久紀錄）----
+const EGGS={cat:{ic:'🐈‍⬛',nm:'魔法陣的黑貓',hint:'審判庭中央的魔法陣，似乎在等一個願意靜靜站著的人'},wall:{ic:'🧱',nm:'地牢的密室',hint:'地牢的某些牆，敲起來是空心的'},clock:{ic:'🕰️',nm:'十二點整的大鐘',hint:'鐘塔的大鐘，在某個時刻會對站在正中央的人眨眼'}};
+function foundEgg(k){SAVE.eggs=SAVE.eggs||[];if(!SAVE.eggs.includes(k)){SAVE.eggs.push(k);writeSave();return true;}return false;}
+// ---- 命運塔羅：每次冒險開局抽一張，改變這一輪的規則 ----
+const TAROT={
+  lovers:{ic:'💞',nm:'戀人',ds:'同伴好感上升加倍，但受到的傷害 +10%'},
+  tower:{ic:'🗼',nm:'高塔',ds:'魔物數量 +50%，經驗與金幣也 +50%'},
+  wheel:{ic:'🎡',nm:'命運之輪',ds:'事件中碰運氣的選項，成功率大幅提高'},
+  moon:{ic:'🌙',nm:'月亮',ds:'拾取範圍 ×2，但最大生命 -15%'},
+  sun:{ic:'☀️',nm:'太陽',ds:'最大生命 +30，每次進入戰鬥回復 15% 生命'},
+  death:{ic:'💀',nm:'死神',ds:'最大生命減半，但造成的傷害 ×1.6'},
+  hermit:{ic:'🏮',nm:'隱者',ds:'商店全部 7 折，但撿到的金幣 -30%'},
+  magician:{ic:'🪄',nm:'魔術師',ds:'大招量表累積 ×1.6，開場立刻升級一次'},
+  fool:{ic:'🃏',nm:'愚者',ds:'命運開了個玩笑：再翻開兩張牌，效果全部疊加'},
+};
+const fate=k=>!!(RUN&&RUN.fate&&RUN.fate.includes(k));
+function applyFate(k){
+  if(k==='moon'){P.maxHp=Math.max(10,Math.round(P.maxHp*0.85));P.hp=Math.min(P.hp,P.maxHp);}
+  if(k==='sun'){P.maxHp+=30;P.hp+=30;}
+  if(k==='death'){P.maxHp=Math.max(10,Math.round(P.maxHp*0.5));P.hp=Math.min(P.hp,P.maxHp);}
+  if(k==='magician')RUN.bonusLv=(RUN.bonusLv||0)+1;
+  recalc();
+}
+function drawFate(cb){
+  RUN.fate=[];
+  const pick=()=>{const keys=Object.keys(TAROT).filter(k=>!RUN.fate.includes(k)&&(k!=='fool'||RUN.fate.length===0));return keys[Math.floor(Math.random()*keys.length)];};
+  const reveal=()=>{let k=pick();RUN.fate.push(k);applyFate(k);
+    if(k==='fool'){for(let i=0;i<2;i++){const k2=pick();RUN.fate.push(k2);applyFate(k2);}}
+    sfx.adv();
+    const txt=RUN.fate.map(x=>`${TAROT[x].ic} <b>${TAROT[x].nm}</b>：${TAROT[x].ds}`).join('<br>');
+    showChoice(`🔮 命運塔羅：${RUN.fate.map(x=>TAROT[x].nm).join('＋')}`,txt,[{ic:TAROT[RUN.fate[0]].ic,nm:'接受命運',ds:'這張牌的效果會持續整場冒險',go:cb}]);};
+  showChoice('🔮 命運塔羅','出發前，桌上放著三張背面朝上的塔羅牌。<br>翻開其中一張——那就是妳這次冒險的命運。',
+    [1,2,3].map(i=>({ic:'🂠',nm:`第 ${i} 張牌`,ds:'？？？',tag:'命運',go:reveal})));
+}
+function fateTag(){return RUN&&RUN.fate&&RUN.fate.length?'　🔮 '+RUN.fate.map(x=>TAROT[x].ic+TAROT[x].nm).join('＋'):'';}
+
 // 每個事件：ch 出現的章節、who 登場角色、lines 開場對話、opts 選項（只有行動描述）、go 回傳 [結果對話, ...效果]
 const STORIES=[
   {ch:[3],t:'倒流的沙漏',who:['⏳','倒流的沙漏'],lines:['樓梯平台上放著一個巨大的沙漏。裡面的沙，正從下往上流。','沙漏底座刻著一行字：「翻轉我，就能取回失去的時間。」'],
@@ -1206,28 +1292,28 @@ const STORIES=[
          {t:'把手伸進倒流的沙裡',go:()=>['冰冷的沙子爬上妳的手臂，一段不屬於妳的記憶流進了腦海。','那是某位魔女，學會新魔法時的記憶。',FX.hurt(0.1),FX.lvup()]}]},
   {ch:[3],t:'鐘錶匠的工坊',who:['🔧','老鐘錶匠的幽魂'],lines:['塔裡有一間小工坊，一位半透明的老爺爺正在修理懷錶。','「哎呀，有客人。小姑娘，能幫我找找掉在地上的小齒輪嗎？」'],
    opts:[{t:'趴下來幫他找',go:()=>['妳在工作台底下找到了那顆小齒輪。老爺爺笑得眼睛都瞇了起來。','「謝謝妳。這是謝禮，拿去用吧。」',FX.skill(),FX.coin(40)]},
-         {t:'問他這座塔的事',go:()=>['「這座塔的主人啊……以前是個很溫柔的法官呢。」','「自從她妹妹走了以後，塔裡的時間，就一點一點地停下來了。」',FX.heal(0.3),FX.maxhp(10)]},
+         {t:'問他這座塔的事',go:()=>['「這座塔的主人啊……以前是個很溫柔的法官呢。」','「啊，還有。十二點整的時候站在大鐘正中央，時間會對妳眨眼喔。」','「自從她妹妹走了以後，塔裡的時間，就一點一點地停下來了。」',FX.heal(0.3),FX.maxhp(10)]},
          {t:'趁他不注意拿走金懷錶',go:()=>['妳把金懷錶塞進口袋。背後傳來一聲長長的嘆息。',FX.coin(130),FX.curse()]}]},
   {ch:[3],t:'第十三聲鐘響',who:['🔔','大鐘'],lines:['頭頂的大鐘開始敲響。一聲、兩聲……十一聲、十二聲。','然後——第十三聲。整座塔都在震動。'],
    opts:[{t:'摀住耳朵',go:()=>['鐘聲在指縫間迴盪。等震動停下來，妳發現腳邊多了一個小袋子。',FX.coin(50),FX.heal(0.15)]},
          {t:'用魔法回應鐘聲',go:()=>chance(0.55)?['妳的魔法和鐘聲共鳴，化成一道金色的光落進妳手裡。',FX.relic()]:['鐘聲把妳的魔法彈了回來，震得妳頭暈目眩。',FX.hurt(0.2)]},
          {t:'數清楚第十三聲',go:()=>['妳閉上眼睛，仔細聽著那多出來的一聲。','那是時間的裂縫。妳好像從裡面，學到了什麼。',FX.lvup()]}]},
   {ch:[1],t:'被告席上的少女',who:['👧','被告席上的少女'],lines:['空無一人的法庭裡，只有被告席還坐著一個人。','是一位和妳差不多年紀的魔女，手腕被銀色鐐銬鎖著。','「……妳也是被審判的人嗎？拜託，帶我一起走。」'],
-   opts:[{t:'用魔法打開她的鐐銬',go:()=>chance(0.65)?['鐐銬應聲碎裂。少女握住妳的手，把一樣東西塞進妳掌心。','「這是我唯一的寶物。謝謝妳，願月光保佑妳。」',FX.relic()]:['鐐銬碎裂的瞬間，刺耳的警鐘響徹法庭。','少女趁亂逃走了，警鐘的回音卻像詛咒一樣纏著妳。',FX.curse(),FX.relic()]},
+   opts:[{t:'用魔法打開她的鐐銬',go:()=>chance(0.65)?[flag('defendant'),'鐐銬應聲碎裂。少女握住妳的手，把一樣東西塞進妳掌心。','「這是我唯一的寶物。謝謝妳，願月光保佑妳。」',FX.relic()]:['鐐銬碎裂的瞬間，刺耳的警鐘響徹法庭。','少女趁亂逃走了，警鐘的回音卻像詛咒一樣纏著妳。',FX.curse(),FX.relic()]},
          {t:'問她為什麼被抓',go:()=>['「我只是……治好了一個生病的孩子。」','她低下頭，輕聲為妳唱了一段祝福的歌。歌聲讓妳全身暖了起來。',FX.heal(0.35),FX.maxhp(10)]},
          {t:'裝作沒看見，離開',go:()=>['妳轉身離開，身後傳來細細的啜泣聲。','走出法庭時，妳在門邊撿到一個小錢袋。',FX.coin(45)]}]},
   {ch:[1],t:'月光下的告解室',who:['🕯️','告解室裡的聲音'],lines:['走廊盡頭有一座古老的告解室，簾幕後透出微弱的燭光。','「迷途的孩子……妳有什麼想坦白的嗎？」'],
-   opts:[{t:'說出真心話',go:()=>['妳說出了心底的恐懼與願望。簾幕後沉默了很久。','「誠實的靈魂，值得被月光擁抱。」',FX.full(),FX.maxhp(15)]},
+   opts:[{t:'說出真心話',go:()=>[flag('honest'),'妳說出了心底的恐懼與願望。簾幕後沉默了很久。','「誠實的靈魂，值得被月光擁抱。」',FX.full(),FX.maxhp(15)]},
          {t:'說一個漂亮的謊',go:()=>chance(0.5)?['「……很好。這是給說謊者的獎賞。」','一袋沉甸甸的金幣從簾幕下滑了出來。',FX.coin(120)]:['「謊言的味道，我聞得出來。」','燭火突然轉為暗紅，一陣刺痛竄過妳的胸口。',FX.hurt(0.2),FX.curse()]},
          {t:'拉開簾幕',go:()=>['簾幕後空無一人，只有一本攤開的古老魔導書。','書頁上的文字自己發著光，鑽進了妳的腦海。',FX.lvup()]}]},
   {ch:[1],t:'被遺落的判決書',who:['📜','石像審判長的書桌'],lines:['巨大的書桌上，堆著還沒蓋章的判決書。','最上面那一張，寫著妳的名字。墨跡還沒乾。'],
-   opts:[{t:'把它燒掉',go:()=>['判決書在火焰中扭曲，化成一隻黑色的蝴蝶飛走了。','燒傷的手指隱隱作痛，但妳覺得某種束縛消失了。',FX.hurt(0.1),FX.relic()]},
+   opts:[{t:'把它燒掉',go:()=>[flag('burned'),'判決書在火焰中扭曲，化成一隻黑色的蝴蝶飛走了。','燒傷的手指隱隱作痛，但妳覺得某種束縛消失了。',FX.hurt(0.1),FX.relic()]},
          {t:'改寫上面的判決',go:()=>chance(0.6)?['妳把「有罪」改成了「無罪」。羽毛筆發出滿意的嗡鳴。',FX.skill(),FX.heal(0.2)]:['筆尖一碰到紙，整張判決書就燃燒了起來，火舌舔上妳的手臂。',FX.hurt(0.25),FX.coin(60)]},
-         {t:'翻翻抽屜',go:()=>['抽屜裡塞滿了被沒收的魔女財物。','妳挑了些輕巧值錢的東西帶走。',FX.coin(90)]}]},
+         {t:'翻翻抽屜',go:()=>['抽屜裡塞滿了被沒收的魔女財物。','妳挑了些輕巧值錢的東西帶走。','抽屜最深處壓著一張紙條：「黑貓總在魔法陣中央，等一個願意靜靜站著的人。」',FX.coin(90)]}]},
   {ch:[2],t:'隔壁牢房的老人',who:['👴','隔壁牢房的老人'],lines:['「喂……小姑娘。」','鐵欄另一邊，一位鬍子花白的老人朝妳招手。','「我在這裡關了四十年，地牢裡的事，沒有我不知道的。」'],
    opts:[{t:'分他一點食物',cost:30,go:()=>['老人狼吞虎嚥地吃完，滿足地嘆了口氣。','「好孩子。這個妳拿去，比留在我這把老骨頭身上有用。」',FX.relic()]},
-         {t:'問他出口在哪裡',go:()=>['「出口？哈哈……」老人笑著，在牆上畫了一張歪歪扭扭的地圖。','妳記下了一條能避開巡邏的暗道，趁機好好休息了一下。',FX.heal(0.4)]},
-         {t:'幫他打開牢門',go:()=>chance(0.5)?['牢門打開了。老人深深一鞠躬，消失在黑暗中。','不久後，一隻小小的使魔跑了回來，嘴裡叼著老人的口信。',FX.pet()]:['牢門打開的瞬間，老人的臉扭曲成骷髏——他早就是幽魂了。','冰冷的手穿過妳的身體，帶走了一部分溫度。',FX.hurt(0.25),FX.curse()]}]},
+         {t:'問他出口在哪裡',go:()=>['「出口？哈哈……」老人笑著，在牆上畫了一張歪歪扭扭的地圖。','妳記下了一條能避開巡邏的暗道，趁機好好休息了一下。','「對了，地牢有些牆是空心的。看到裂縫，就衝過去撞撞看。」',FX.heal(0.4)]},
+         {t:'幫他打開牢門',go:()=>chance(0.5)?['牢門打開了。老人深深一鞠躬，消失在黑暗中。','不久後，一隻小小的使魔跑了回來，嘴裡叼著老人的口信。','「這份恩情，老頭子會在最要緊的時候還妳。」',FX.pet(),flag('oldman')]:['牢門打開的瞬間，老人的臉扭曲成骷髏——他早就是幽魂了。','冰冷的手穿過妳的身體，帶走了一部分溫度。',FX.hurt(0.25),FX.curse()]}]},
   {ch:[2],t:'生鏽的拷問台',who:['⚙️','生鏽的拷問台'],lines:['拷問台的轉輪上，綁著一個鑲著寶石的小箱子。','轉輪上佈滿了暗紅色的鏽跡……希望那只是鏽。'],
    opts:[{t:'轉動把手',go:()=>chance(0.55)?['齒輪咯咯作響，箱子緩緩降了下來。','裡面躺著一件閃著微光的寶物。',FX.relic()]:['轉輪突然反轉，鐵鏈狠狠地抽中了妳。','箱子掉在地上摔開了，裡面只剩一些零錢。',FX.hurt(0.3),FX.coin(50)]},
          {t:'用魔法切斷繩子',go:()=>['魔法劃過繩索，箱子穩穩落進妳懷裡。','可惜魔法也劈開了箱子，裡面的東西只剩一半能用。',FX.coin(70),FX.skill()]},
@@ -1288,6 +1374,7 @@ const ENDS={
   bond:{ic:'🌙',nm:'月光下的自由',bonus:200},
   rift:{ic:'🥀',nm:'各自的道路',bonus:100},
   alone:{ic:'🕯️',nm:'一個人的月光',bonus:0},
+  verdict:{ic:'⚖️',nm:'無罪的判決',bonus:300},
 };
 function endingKey(){
   const v=Object.values(RUN.trust);
@@ -1716,7 +1803,7 @@ function startSequel(cls){
   newGame(cls,3);
   RUN={cls,ch:3,seq:true,map:genMap(3),pos:null,col:0,depth:0,relics:[],coins:150,time:0,kills:0,bossKills:2,curse:0,hits:0,fang:0,seenEv:[],trust:{},met:[],seqSeen:[]};
   for(const k in CLS)if(k!==cls){RUN.trust[k]=6;RUN.met.push(k);}
-  playScene(sceneSeqPrologue(cls),()=>relicPick(()=>{enterNode(RUN.map[0][0]);S.pendingLv=2+(upLv('start')?1:0);},'🎒 出發前的準備','四人帶來了各自的寶物。選一件遺物帶進鐘塔。'));
+  playScene(sceneSeqPrologue(cls),()=>relicPick(()=>drawFate(()=>{enterNode(RUN.map[0][0]);S.pendingLv+=2+(upLv('start')?1:0);}),'🎒 出發前的準備','四人帶來了各自的寶物。選一件遺物帶進鐘塔。'));
 }
 
 
@@ -1756,7 +1843,45 @@ const BOSS_TALK={
       ['astraea','那麼，就讓天秤來決定吧。']]},
 };
 function bossScene(ch,kind){const B=BOSS_TALK[ch];if(!B||!B[kind])return null;
-  return {t:kind==='intro'?`👑 ${B.who[1]}`:`👑 擊敗${B.who[1]}`,sub:`第 ${ch} 章・${STAGES[STG(ch)].nm}`,lines:B[kind](RUN.cls),btn:kind==='intro'?'迎戰':'繼續'};}
+  return {t:kind==='intro'?`👑 ${B.who[1]}`:`👑 擊敗${B.who[1]}`,sub:`第 ${ch} 章・${STAGES[STG(ch)].nm}`,lines:B[kind](RUN.cls).concat(kind==='intro'?bossExtra(ch):[]),btn:kind==='intro'?'迎戰':'繼續'};}
+// 魔王開場的變化：輸給她幾次、帶著什麼選擇走到這裡、同伴的羈絆
+function bossExtra(ch){
+  const me=RUN.cls, W=BOSS_TALK[ch].who, d=((SAVE.bossDeath||{})[ch])||0, L=[], tr=Object.values(RUN.trust), sp=ch===3?'astraea':W;
+  const taunt={1:['……又是妳。上次的傷，還沒好吧。','……第幾次了？妳倒下的樣子，我已經記住了。','看好了，孩子。我跳起來之前，地上會先亮起紅圈。往外跑，或者用衝刺穿過落地的震波。'],
+    2:['被告，再次出庭。本庭記得妳。','被告第 '+(d+1)+' 次出庭。本庭……開始覺得疲倦。','……本庭提醒被告：法槌落下前，紅圈之內，皆為有罪。衝刺的瞬間，無人能定妳的罪。'],
+    3:['妳又回來了。天秤，還記得妳上一次的重量。','一次又一次……妳和那孩子一樣，不肯放棄呢。','……我教妳一件事。時針掃過之前，地面會先亮起光。看著光，別看著我。']}[ch];
+  if(d>=1)L.push([sp,taunt[Math.min(2,d>=3?2:d-1)]]);
+  if(d>=3)L.push([me,{warrior:'……謝了。不過我不會手下留情。',mage:'咦……妳是在、提醒我嗎？',archer:'欸？魔王給提示？妳人其實很好吧！',thief:'……情報收到。'}[me]]);
+  if(ch===1&&hasF('oldman'))L.push([N,'就在這時，黑暗中傳來一陣熟悉的咳嗽聲。'],[['👴','隔壁牢房的老人'],'典獄長，四十年了。你的燈，也該熄了吧。'],[N,'老人朝提燈撒出一把沙。火光一暗，典獄長巨大的身影，明顯地晃了一下。'],[W,'……是你。原來，你還活著。']);
+  if(ch===2){
+    if(hasF('burned'))L.push([W,'……判決書。被告的判決書……不見了？'],[N,'石像的動作，第一次出現了遲疑。']);
+    if(hasF('defendant'))L.push([N,'旁聽席上，一個熟悉的身影站了起來——是被告席上的那位少女。'],[['👧','被告席上的少女'],'這次，換我保護妳了。'],[N,'她在妳的手背上畫下一道銀色的印記。（致命一擊時，會被擋下一次）']);
+    if(tr.length&&tr.every(t=>t>=6))L.push([['❔','某人的聲音'],'「……四個人的重量。竟然，這麼重。」']);
+  }
+  if(ch===3&&RUN.fate&&RUN.fate.includes('death'))L.push(['astraea','……妳身上有死神的味道。真巧，我也是。']);
+  return L;
+}
+// 隱藏結局「無罪的判決」：燒掉判決書＋說出真心話＋至少兩位同伴好感 6 以上
+function canPersuade(){return RUN.ch===2&&!RUN.seq&&hasF('burned')&&hasF('honest')&&Object.values(RUN.trust).filter(t=>t>=6).length>=2;}
+function scenePersuade(){
+  const me=RUN.cls, J=['⚖️','石像審判長'], L=[[N,'審判長的法槌停在半空中。妳沒有舉起武器，而是向前走了一步。'],
+    [me,{warrior:'在妳判決之前——先聽我們說完。',mage:'請、請等一下！我們……還有話想說。',archer:'等等等等！審判不是要先聽被告說話嗎！',thief:'……程序錯了。被告還沒有陳述。'}[me]],
+    [J,'……陳述。被告，陳述。'],
+    [N,'一隻黑色的蝴蝶從妳的袖口飛出——那是燒掉的判決書。牠輕輕停在天秤的一端。'],
+    [me,'寫著我們名字的判決書，我已經燒掉了。那不是判決，只是一張被某人預先寫好的紙。'],
+    [N,'告解室裡說過的真心話，化成一縷微光，落在天秤的另一端。']];
+  for(const k of Object.keys(RUN.trust).filter(k=>RUN.trust[k]>=6))
+    L.push([k,{warrior:'我以玫瑰家的名譽作證。她說的，全都是真的。',mage:'我們沒有傷害過任何人……我們只是，想活下去。',archer:'我還可以把今天的事畫下來當證據喔！一筆都不會畫錯！',thief:'……我作證。我們四個人，誰都沒有罪。'}[k]]);
+  L.push([N,'天秤劇烈地搖晃。一次、兩次……最後，停在了正中央。'],[J,'……天秤，平衡。'],[J,'本庭宣判。被告四名——無罪。'],
+    [N,'石像緩緩放下法槌。空洞的眼窩裡，紅光變成了柔和的金色。'],[J,'……好久，沒有做出正確的判決了。'],
+    [['❔','某人的聲音'],'「……無罪？不可能。天秤怎麼會……」'],
+    [N,'那個冰冷的女聲顫抖著消失了。石像化成金色的光塵，從破掉的屋頂，飄向北方的鐘塔。'],
+    [N,'審判庭的大門，在一個沒有任何人流血的夜晚，靜靜地打開了。'],
+    [me,{warrior:'……原來，不拔劍也能贏。',mage:'大家……我們做到了！一個人都沒有受傷！',archer:'這一定要畫下來！史上第一場無罪判決！',thief:'……任務完成。零傷亡。'}[me]],
+    [N,'——但北方的鐘塔裡，那個聲音的主人，還在等著。']);
+  return {t:'隱藏結局・無罪的判決',sub:'⚖️ 隱藏結局',lines:L,btn:'結束冒險',cg:'end_true'};
+}
+
 // ====== 回憶篇：信任達到 3 的同伴，在營火說出被抓的理由 ======
 const MEM={
   warrior:{t:'玫瑰宅邸的最後一夜',lines:[[N,'火光映在夜薔薇的劍上。她看著火堆，難得地先開了口。'],
@@ -1856,7 +1981,7 @@ const TIER=['冷淡','陌生','點頭之交','同伴','信賴','戰友','好友'
 function tierName(t){return t<0?'破裂':TIER[Math.min(10,t)];}
 function trustTag(k){const t=RUN.trust[k],h=t>=4?'（魔王與精英戰會出手相助）':t>=2?'（魔王戰會出手相助）':'';
   return `💗 ${GNAME[k]}的好感：Lv.${Math.max(0,t)}「${tierName(t)}」${h}`;}
-function addTrust(k,n){RUN.trust[k]=Math.max(-1,Math.min(10,RUN.trust[k]+n));return trustTag(k);}
+function addTrust(k,n){if(n>0&&fate('lovers'))n*=2;RUN.trust[k]=Math.max(-1,Math.min(10,RUN.trust[k]+n));return trustTag(k);}
 // ====== 地圖上隨機出現的同伴：時間內碰到她，好感 +1 ======
 const NICK={warrior:{mage:'櫻音',archer:'畫師',thief:'哨兵'},mage:{warrior:'薔薇',archer:'畫師',thief:'哨兵'},
   archer:{warrior:'冰山大人',mage:'歌姬',thief:'搭檔'},thief:{warrior:'夜薔薇',mage:'櫻音',archer:'畫師'}};
@@ -2096,7 +2221,7 @@ function showOpts(ev){
     b.innerHTML=`▸ ${o.t}${o.cost?`<span class="sc">💰${o.cost}</span>`:''}`;
     if(poor){b.disabled=true;b.title='金幣不夠';}
     b.onclick=()=>{if(poor)return;box.innerHTML='';if(o.cost)spend(o.cost);
-      const r=o.go(), lines=r.filter(x=>typeof x!=='string'||!/^[❤️💔💗💰💀🧳✨🐾📖🤝]/u.test(x)), fx=r.filter(x=>typeof x==='string'&&/^[❤️💔💗💰💀🧳✨🐾📖🤝]/u.test(x));
+      const r=o.go(), lines=r.filter(x=>typeof x!=='string'||!/^[❤️💔💗💰💀🧳✨🐾📖🤝🔮]/u.test(x)), fx=r.filter(x=>typeof x==='string'&&/^[❤️💔💗💰💀🧳✨🐾📖🤝🔮]/u.test(x));
       $('styText').textContent='';sayLines(lines.length?lines:['……'],()=>showResult(fx));};
     box.appendChild(b);
   }
@@ -2112,7 +2237,7 @@ function showMap(){
   S.mode='map'; $('evt').classList.add('hide');
   const M=RUN.map, cur=RUN.pos?M[RUN.pos.c][RUN.pos.j]:null, av=new Set(cur?cur.next.map(j=>`${cur.c+1}-${j}`):M[0].map(n=>`0-${n.j}`));
   $('mapTitle').textContent=`第 ${RUN.ch} 章・${STAGES[STG(RUN.ch)].nm}`;
-  $('mapSub').innerHTML=wallet()+(RUN.curse?`　💀 詛咒 ×${RUN.curse}`:'');
+  $('mapSub').innerHTML=wallet()+(RUN.curse?`　💀 詛咒 ×${RUN.curse}`:'')+fateTag();
   const X=c=>6+c*(88/(M.length-1)), Y=(c,j)=>(j+1)/(M[c].length+1)*100;
   let svg='<svg viewBox="0 0 100 100" preserveAspectRatio="none">';
   for(const col of M)for(const n of col)for(const j of n.next){const m=M[n.c+1][j],on=n.vis&&m.vis;
@@ -2158,7 +2283,7 @@ function recalc(){
   const s=P.sk, c=P.cls, b=P.br;
   P.st.dmg=(1+0.12*(s.str||0))*(b==='elem'?1.1:1);
   P.st.cd=Math.pow(0.93,s.agi||0)*(c==='mage'?0.9:1)*(b==='star'?0.9:1);
-  P.st.pick=90*(1+0.25*(s.luk||0))*(b==='beast'?1.3:1);
+  P.st.pick=90*(1+0.25*(s.luk||0))*(b==='beast'?1.3:1)*(fate('moon')?2:1);
   P.st.crit=0.08+0.03*(s.luk||0)+(c==='thief'?0.07:0)+(b==='sage'?0.1:0);
   P.st.critMul=b==='shadow'?2.1:1.8;
   P.st.regen=0.4*(s.regen||0);
@@ -2223,7 +2348,7 @@ function hurt(e,base,fromX,fromY,kb,noNum){
   let d=base*P.st.dmg*rand(0.9,1.1);
   let crit=Math.random()<P.st.crit; if(crit)d*=P.st.critMul;
   if(RUN){if(hasR('hammer')&&++RUN.hits%10===0){d*=3;crit=true;} if(hasR('berserk')&&P.hp<P.maxHp*0.4)d*=1.4;}
-  if(P.pdUntil>S.t)d*=1.5; if(e.markUntil>S.t)d*=1.3;
+  if(P.pdUntil>S.t)d*=1.5; if(fate('death'))d*=1.6; if(e.markUntil>S.t)d*=1.3;
   d=Math.max(1,Math.round(d));
   if(e.sleep)wakeField(e);
   e.hp-=d; e.flash=e.boss?0.035:0.08;
@@ -2258,6 +2383,7 @@ function kill(e){
     dropOrb(e.x,e.y,'egg',1);
     e.lair.done=true; S.fieldLeft--; sfx.boom(); S.shake=0.45;
     if(e.elite){hitstop(0.14);slowmo(0.8,0.3);zoomAt(e.x,e.y,0.9);flashScr(0.35,'255,230,180');}
+    if(e.bounty){RUN.bounty=0;for(let i=0;i<14;i++)dropOrb(e.x+rand(-40,40),e.y+rand(-30,30),'coin',3);}
     if(S.adv&&e.elite){banner(`🏆 打倒${e.nm}！`);floorClear('elite');return;}
     banner(`🏆 打倒${e.nm}！撿起使魔之卵`);
     return;
@@ -2305,7 +2431,7 @@ const ULT={
 };
 function gainMana(v){
   if(!P||S.mode==='title')return; const was=P.mana||0; if(was>=100)return;
-  P.mana=Math.min(100,was+v);
+  P.mana=Math.min(100,was+v*(fate('magician')?1.6:1));
   if(P.mana>=100){num(P.x,P.y-64,'✨ 大招就緒！',true,'#ffd27a');tone(1046,0.25,'triangle',0.05,0);setTimeout(()=>tone(1568,0.35,'triangle',0.05,0),110);}
 }
 function ultBtn(){return isTouch?{x:VW-150,y:VH-58,r:28}:{x:VW-44,y:VH-48,r:26};}
@@ -2361,9 +2487,11 @@ function damageP(d,atk){
     return;
   }
   if(RUN&&RUN.curse)d*=1+0.15*RUN.curse;
+  if(fate('lovers'))d*=1.1;
   d=Math.max(1,Math.round(d*P.st.armor)); P.hp-=d;
   if(hasR('thorn')){aoe(P.x,P.y,110,35,220,true);S.fx.push({type:'ring',x:P.x,y:P.y,r:110,life:.3,max:.3,col:'255,90,120'});} P.inv=0.8; P.blink=0.8; S.shake=0.2; sfx.hurt();
   num(P.x,P.y-48,d,false,'#ff5a5a');
+  if(P.hp<=0&&RUN&&RUN.guard){RUN.guard=0;P.hp=Math.round(P.maxHp*0.4);P.inv=2;flashScr(0.6,'220,230,255');banner('👧 被告少女的守護印記，擋下了致命的一擊！');S.fx.push({type:'ring',x:P.x,y:P.y,r:120,life:.6,max:.6,col:'220,230,255'});sfx.lvl();}
   if(P.hp<=0&&P.revive>0){ // 不死鳥之羽：復活
     P.revive--; P.hp=Math.round(P.maxHp*0.5); P.inv=2.5; P.blink=2.5; aoe(P.x,P.y,140,60,400);
     S.fx.push({type:'ring',x:P.x,y:P.y,r:140,life:.6,max:.6,col:'255,200,120'}); puff(P.x,P.y-20,'#ffd27a',30,220);
@@ -2372,7 +2500,7 @@ function damageP(d,atk){
   if(P.hp<=0){P.hp=0; puff(P.x,P.y-20,'#ffe0c2',30,200); endGame(false);}
 }
 function gainExp(v){
-  P.exp+=v*(1+0.08*upLv('exp'))*(hasR('pendant')?1.15:1);
+  P.exp+=v*(1+0.08*upLv('exp'))*(hasR('pendant')?1.15:1)*(fate('tower')?1.5:1);
   while(P.exp>=P.need){P.exp-=P.need;P.lv++;P.need=needExp(P.lv);S.pendingLv++;S.lvHold=0.14;slowmo(0.45,0.3);flashScr(0.18,'220,180,255');
     S.fx.push({type:'pillar',life:.9,max:.9});
     if(P.lv>=ADV_LV&&!P.br)S.pendingAdv=true;}
@@ -2752,7 +2880,7 @@ function spawnTick(dt){
   const cap=S.boss?120:220;
   if(S.spawnT<=0&&S.enemies.length<cap){
     S.spawnT=Math.max(0.22,1.1-S.t*0.0033)*(S.boss?1.8:1);
-    const n=1+Math.floor(S.t/70);
+    const n=Math.round((1+Math.floor(S.t/70))*(fate('tower')?1.5:1));
     for(let i=0;i<n;i++){
       const M=STAGES[S.stage].mobs, r=Math.random(); let type=M[0];
       if(S.t>60&&r<0.25)type=M[1];
@@ -2778,6 +2906,7 @@ function spawnBoss(final){
   banner(STAGES[S.stage].bossIn[final?1:0]);
 }
 function updGolem(e,dt){
+  if(S.tstop>0)return;
   e.act-=dt; e.sumT-=dt;
   if(S.stage===3)updHands(e,dt);
   if(e.state==='walk'){
@@ -2934,7 +3063,7 @@ function update(dt){
   P.inv-=dt; P.blink-=dt; P.dashWin=(P.dashWin||0)-dt;
   if(S.comboT>0){S.comboT-=dt;if(S.comboT<=0)S.combo=0;} if(S.comboPop>0)S.comboPop-=dt;
   if(input.ult){input.ult=false;castUlt();}
-  updUlt(); updObj(dt);
+  updUlt(); updObj(dt); updEggs(dt);
   if(P.st.regen&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+P.st.regen*dt);
 
   const k=Math.min(1,dt*8);
@@ -3064,8 +3193,8 @@ function update(dt){
       if(S.adv.clearT<=0&&S.pendingLv<=0&&!S.pendingAdv){S.adv.after=true;afterFloor();}}
   }
 }
-function givePet(){
-  const k=Object.keys(PETS)[Math.floor(Math.random()*3)];
+function givePet(force){
+  const k=force||Object.keys(PETS)[Math.floor(Math.random()*3)];
   const have=S.buddies.find(b=>b.k===k);
   if(have){have.lv=Math.min(3,have.lv+1);banner(`${PETS[k].ic} ${PETS[k].nm} 升級到 Lv.${have.lv}！`);}
   else{S.buddies.push({k,lv:1,x:P.x,y:P.y,t:0,cd:1,face:1,anim:Math.random()*6});banner(`🥚 契約成立：${PETS[k].ic} ${PETS[k].nm}！`);}
@@ -3094,7 +3223,7 @@ function updateBuddies(dt){
 }
 function collect(o){
   if(o.kind==='exp'){gainExp(o.v);sfx.pick();}
-  else if(o.kind==='coin'){S.coins+=Math.round(o.v*(1+0.15*upLv('gold'))*(hasR('greed')?2:1));tone(1500,0.06,'sine',0.03,200);}
+  else if(o.kind==='coin'){S.coins+=Math.round(o.v*(1+0.15*upLv('gold'))*(hasR('greed')?2:1)*(fate('tower')?1.5:1)*(fate('hermit')?0.7:1));tone(1500,0.06,'sine',0.03,200);}
   else if(o.kind==='meat'){P.hp=Math.min(P.maxHp,P.hp+30);num(P.x,P.y-48,'+30',false,'#5be36b');}
   else if(o.kind==='egg'){givePet();}
   else if(o.kind==='chest'){if(o.v){S.pendingLv+=2;P.hp=P.maxHp;banner('🌟 傳說寶箱：連續升級 ×2，HP 全滿！');}else{S.pendingLv+=1;P.hp=Math.min(P.maxHp,P.hp+Math.round(P.maxHp*0.3));banner('💎 稀有寶箱：升級 ×1，回復 30% HP');}
@@ -3349,6 +3478,7 @@ function endGame(win){
   ['map','evt','story'].forEach(id=>$(id).classList.add('hide')); MENU_CB=null; if(STY)clearInterval(STY.iv);
   let nb=false, newEnd=false;
   if(RUN&&!RUN.dev)clearRun();
+  if(RUN&&!RUN.dev&&!win&&S.boss&&!S.boss.dead){SAVE.bossDeath=SAVE.bossDeath||{};SAVE.bossDeath[RUN.ch]=(SAVE.bossDeath[RUN.ch]||0)+1;writeSave();}
   if(RUN){
     const b=loadBest('adv');
     if(!b||win&&!b.win||(!b.win&&RUN.depth>b.depth)){saveBest({depth:RUN.depth,ch:RUN.ch,col:RUN.col,lv:P.lv,win,job:jobName()},'adv');nb=true;}
@@ -3365,7 +3495,7 @@ function endGame(win){
   const bk=bankCoins(win,true);
   $('overCoins').innerHTML=`💰 存入金庫 <b>+${bk.tot}</b>（${RUN?'剩下':'撿到'} ${bk.base}・${RUN?'冒險':'存活'}獎勵 ${bk.bonus}${bk.clear?`・${RUN?'魔王':'通關'}獎勵 ${bk.clear}`:''}）　金庫：${SAVE.coins}`;
   $('overSk').innerHTML=skillTags();
-  $('overBest').textContent=(nb?'✨ 新紀錄！':'')+(RUN&&win&&RUN.ending?`　📜 結局收集 ${(SAVE.endings||[]).length}/4${newEnd?'（新結局解鎖！）':''}`:'');
+  $('overBest').textContent=(nb?'✨ 新紀錄！':'')+(RUN&&win&&RUN.ending?`　📜 結局收集 ${(SAVE.endings||[]).length}/${Object.keys(ENDS).length}${newEnd?'（新結局解鎖！）':''}`:'');
   setTimeout(()=>$('over').classList.remove('hide'),win?200:900);
 }
 $('styleBtn').onclick=()=>{CHAR_STYLE=CHAR_STYLE==='img'?'pixel':'img';try{localStorage.setItem('witchsurv_cstyle',CHAR_STYLE);}catch(e){}updStyleBtn();};
@@ -3461,12 +3591,15 @@ function renderLoad(){
 function updLoadSub(){const d=readRun(),b=$('loadBtn');if(!b)return;
   b.classList.toggle('dim',!d);
   $('loadSub').textContent=d?`${d.RUN.seq?'續篇':'冒險模式'}・${CLS[d.P.cls].nm}・第 ${d.RUN.ch} 章 ${Math.min(7,(d.RUN.col||0)+1)}/7`:'目前沒有進行中的冒險';}
-const END_HINT={true:'四位少女之間的羈絆全部達到「好友」以上',bond:'和同伴們建立起羈絆，但還沒有到最深',rift:'和其中一位同伴的關係破裂',alone:'幾乎不和任何人親近，一個人走到最後'};
+const END_HINT={true:'四位少女之間的羈絆全部達到「好友」以上',bond:'和同伴們建立起羈絆，但還沒有到最深',rift:'和其中一位同伴的關係破裂',alone:'幾乎不和任何人親近，一個人走到最後',verdict:'燒掉寫著妳名字的判決書、在告解室說真心話，並和兩位同伴成為摯友……最終審判時，也許不必拔劍'};
 const CG_LIST=[['keyart','主視覺・月下的四人',()=>true],['prologue','序章・醒來的牢房',()=>!!loadBest('adv')],['interlude','間幕・通往地面的階梯',()=>{const b=loadBest('adv');return b&&(b.ch>=2||b.win);}],
   ['end_true','真結局・四人的約定',()=>(SAVE.endings||[]).includes('true')],['end_bond','結局・月光下的自由',()=>(SAVE.endings||[]).includes('bond')],
   ['end_rift','結局・各自的道路',()=>(SAVE.endings||[]).includes('rift')],['end_alone','結局・一個人的月光',()=>(SAVE.endings||[]).includes('alone')],
   ['seq_prologue','續篇・致第五位魔女的妹妹',()=>(SAVE.endings||[]).includes('true')],['seq_finale','續篇・五人份的月光',()=>!!SAVE.sequel]];
 function renderAlbum(){
+  {let eg=$('eggGrid');if(!eg){eg=document.createElement('div');eg.id='eggGrid';eg.className='endg';const h=document.createElement('div');h.className='tsec';h.id='eggHead';$('endGrid').after(h,eg);}
+   const got=SAVE.eggs||[];$('eggHead').innerHTML=`彩蛋收集 <span>${got.length}/${Object.keys(EGGS).length}</span>`;
+   eg.innerHTML=Object.keys(EGGS).map(k=>{const on=got.includes(k);return `<div class="endc ${on?'':'lock'}"><div class="ei">${on?EGGS[k].ic:'❔'}</div><b>${on?EGGS[k].nm:'？？？'}</b><small>${on?'已發現':'提示：'+EGGS[k].hint}</small></div>`;}).join('');}
   if(!assetReady('story'))loadAsset('story',()=>{if(!$('pgAlbum').classList.contains('hide'))renderAlbum();});
   const got=SAVE.endings||[];
   $('endCnt').textContent=`${got.length}/${Object.keys(ENDS).length}`;
@@ -3483,7 +3616,7 @@ function renderAlbum(){
 $('cgView').onclick=()=>$('cgView').classList.add('hide');
 const INFO=[
  ['操作說明',`🕹️ <b>手機・左半邊螢幕</b>：滑動虛擬搖桿，往八個方向移動<br>💨 <b>手機・右半邊螢幕</b>：點一下衝刺，衝刺的瞬間無敵<br>⌨️ <b>電腦</b>：WASD／方向鍵移動，空白鍵衝刺，<b>Q</b> 放大招，P 或 Esc 暫停<br>🌟 <b>大招</b>：打倒魔物會累積右下角的大招量表，滿了按 Q（手機點大招按鈕）施放<br>⚡ <b>完美閃避</b>：攻擊打過來的瞬間衝刺閃開，時間會變慢，接下來 4 秒傷害 ×1.5 並回復大招量表<br>⚔️ 魔法會<b>自動施放</b>，你只要專心走位和衝刺<br>⏸️ 暫停選單可以調整音量、畫質，或回到主選單`],
- ['遊戲系統',`💎 撿起魔物掉落的靈魂碎片升級，每次升級<b>三選一</b>新魔法或強化<br>🌟 <b>Lv.10 覺醒</b>：每位魔法少女有兩種覺醒型態，各有專屬魔法<br>✨ <b>魔法昇華</b>：一般魔法升到 Lv.5 滿級後，可以昇華成更強的禁忌魔法<br>🐾 <b>沉睡的魔物</b>：靠近才會醒來，打倒後可以收服成使魔（撿東西、攻擊、補血）<br>👑 <b>BOSS</b>：跳起來時地上會出現紅圈，落地的震波要用<b>衝刺穿過去</b>；魔物頭上出現紅色「!」代表要攻擊了<br>🌟 <b>四種大招</b>：🌹 薔薇劍雨（劍雨追擊）、🌸 櫻花綻放（回血＋減速）、🎨 彩虹洪流（全畫面＋受傷增加）、🔫 定點轟炸（大範圍砲擊）<br>🎯 <b>戰鬥目標</b>：⏳ 生存 70 秒、📜 收集 5 張魔女之頁、💰 追捕寶藏小偷（45 秒內）、🔮 守住儀式陣（站在陣中 18 秒），路線圖上的小圖示會標出目標<br>🔥 <b>連擊</b>：連續打倒魔物累積 COMBO，達到 25／50／100… 有額外經驗、金幣與大招量表<br>🎁 <b>寶箱</b>：🌟 傳說寶箱（金色光柱）連升兩級；💎 稀有寶箱（藍色光柱）升一級<br>🚪 <b>地牢房間</b>：第一章的房間有門，清空後打開，運氣好能找到寶箱<br>💗 <b>羈絆</b>：和同伴的關係有十個階段（${TIER.slice(1).join('→')}），在地圖上碰到出現的少女、送禮、聊天、選擇事件都會提升。羈絆 2 以上會來支援戰鬥，7 以上會解鎖回憶<br>📜 <b>結局</b>：冒險的結局由四人之間的羈絆決定，共有 4 種<br>🛒 <b>商店</b>：用金庫的金幣永久強化能力，衣櫥可以購買與試穿服裝`],
+ ['遊戲系統',`💎 撿起魔物掉落的靈魂碎片升級，每次升級<b>三選一</b>新魔法或強化<br>🌟 <b>Lv.10 覺醒</b>：每位魔法少女有兩種覺醒型態，各有專屬魔法<br>✨ <b>魔法昇華</b>：一般魔法升到 Lv.5 滿級後，可以昇華成更強的禁忌魔法<br>🐾 <b>沉睡的魔物</b>：靠近才會醒來，打倒後可以收服成使魔（撿東西、攻擊、補血）<br>👑 <b>BOSS</b>：跳起來時地上會出現紅圈，落地的震波要用<b>衝刺穿過去</b>；魔物頭上出現紅色「!」代表要攻擊了<br>🌟 <b>四種大招</b>：🌹 薔薇劍雨（劍雨追擊）、🌸 櫻花綻放（回血＋減速）、🎨 彩虹洪流（全畫面＋受傷增加）、🔫 定點轟炸（大範圍砲擊）<br>🎯 <b>戰鬥目標</b>：⏳ 生存 70 秒、📜 收集 5 張魔女之頁、💰 追捕寶藏小偷（45 秒內）、🔮 守住儀式陣（站在陣中 18 秒），路線圖上的小圖示會標出目標<br>🔥 <b>連擊</b>：連續打倒魔物累積 COMBO，達到 25／50／100… 有額外經驗、金幣與大招量表<br>🎁 <b>寶箱</b>：🌟 傳說寶箱（金色光柱）連升兩級；💎 稀有寶箱（藍色光柱）升一級<br>🔮 <b>命運塔羅</b>：每次冒險開局翻一張塔羅牌（戀人、高塔、命運之輪、月亮、太陽、死神、隱者、魔術師、愚者），整場冒險的規則都會跟著改變<br>🦋 <b>選擇的回響</b>：事件裡的某些選擇會留下「回響」，在後面的章節回來找妳——幫過的人可能會在魔王戰出手，偷過的東西也會有人來討<br>👑 <b>會記仇的魔王</b>：魔王記得妳輸給她幾次，開場台詞會跟著改變，輸多了還會給提示<br>⚖️ <b>隱藏結局</b>：審判庭的最終審判，也許不一定要拔劍<br>🥚 <b>彩蛋</b>：每個關卡都藏著秘密，發現後會記錄在「回憶收藏」<br>🚪 <b>地牢房間</b>：第一章的房間有門，清空後打開，運氣好能找到寶箱<br>💗 <b>羈絆</b>：和同伴的關係有十個階段（${TIER.slice(1).join('→')}），在地圖上碰到出現的少女、送禮、聊天、選擇事件都會提升。羈絆 2 以上會來支援戰鬥，7 以上會解鎖回憶<br>📜 <b>結局</b>：冒險的結局由四人之間的羈絆決定，共有 4 種<br>🛒 <b>商店</b>：用金庫的金幣永久強化能力，衣櫥可以購買與試穿服裝`],
  ['遊戲模式',`🗺️ <b>冒險模式</b>：多層 Roguelike 冒險。四位少女在監牢中醒來，沿路線圖挑選戰鬥、精英、營火、商人與事件，收集遺物，逃出地下監牢並闖過審判庭<br>🕰️ <b>續篇・天秤鐘塔</b>：達成真結局後開放的第 3 章，去北方的鐘塔救回哨兵的妹妹<br>♾️ <b>無盡模式</b>：在單一關卡撐過 6:00，打倒最終審判長就通關。第 2、3 關需要先解鎖<br>📂 冒險模式和續篇會在回到路線圖時自動存檔，可以從「載入遊戲」繼續`],
  ['角色介紹',null],
  ['製作資訊',`🎮 <b>遊戲設計</b>：kong<br>💻 <b>程式</b>：Claude（Anthropic）<br>🎨 <b>美術</b>：角色、CG 與道具由 Gemini 生成，再加上點陣手繪與修圖<br>🎵 <b>音樂與音效</b>：遊戲內以 Web Audio 即時合成的原創曲<br>📦 單一 HTML 檔案，所有圖片都內嵌在檔案裡，不需要連網<br>🛠️ 在標題文字上連點 5 次可以開啟開發者模式（不影響原本的紀錄）`]];
@@ -3672,6 +3805,17 @@ function drawWallRow(ty,cx){
   ctx.restore();
 }
 function drawWallDeco(kind,X,Y){
+  if(kind==='crack'){const h=DUN.crack?DUN.crack.hit:0;ctx.save();
+    const path=()=>{ctx.beginPath();ctx.moveTo(X+22,Y+2);ctx.lineTo(X+19,Y+9);ctx.lineTo(X+25,Y+14);ctx.lineTo(X+20,Y+22);ctx.lineTo(X+24,Y+WH-1);ctx.moveTo(X+25,Y+14);ctx.lineTo(X+33,Y+17);ctx.lineTo(X+36,Y+24);ctx.moveTo(X+19,Y+9);ctx.lineTo(X+12,Y+12);ctx.moveTo(X+20,Y+22);ctx.lineTo(X+11,Y+25);ctx.moveTo(X+33,Y+17);ctx.lineTo(X+40,Y+10);};
+    ctx.translate(0.8,0.8);ctx.strokeStyle='rgba(190,180,165,.45)';ctx.lineWidth=1.4;path();ctx.stroke();ctx.translate(-0.8,-0.8);
+    ctx.fillStyle='rgba(90,84,80,.9)';for(const [dx,r] of [[14,2.2],[27,1.6],[33,2.6],[40,1.4]]){ctx.beginPath();ctx.ellipse(X+dx,Y+WH+1,r*1.3,r*0.8,0,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle='rgba(10,6,4,.95)';ctx.lineWidth=2+h*0.8;ctx.beginPath();
+    ctx.moveTo(X+22,Y+2);ctx.lineTo(X+19,Y+9);ctx.lineTo(X+25,Y+14);ctx.lineTo(X+20,Y+22);ctx.lineTo(X+24,Y+WH-1);ctx.moveTo(X+25,Y+14);ctx.lineTo(X+33,Y+17);ctx.lineTo(X+36,Y+24);ctx.moveTo(X+19,Y+9);ctx.lineTo(X+12,Y+12);
+    if(h>=1){ctx.moveTo(X+20,Y+22);ctx.lineTo(X+11,Y+25);ctx.moveTo(X+33,Y+17);ctx.lineTo(X+40,Y+10);}ctx.stroke();
+    const gl=Math.max(0,Math.sin(S.t*2.3));ctx.fillStyle=`rgba(255,220,150,${0.25+gl*0.6})`;ctx.fillRect(X+22.5,Y+12.5,2.5,2.5);ctx.restore();
+    if(gl>0.8)addGlow(X+24,Y+14,10,'255,210,140',0.25*gl);return;}
+  if(kind==='hole'){ctx.save();const g=ctx.createRadialGradient(X+24,Y+WH*0.6,2,X+24,Y+WH*0.6,22);g.addColorStop(0,'#000');g.addColorStop(0.7,'#0a0608');g.addColorStop(1,'rgba(10,6,8,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(X+24,Y+WH*0.62,19,WH*0.55,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(255,210,120,.35)';ctx.beginPath();ctx.ellipse(X+24,Y+WH*0.75,9,4,0,0,Math.PI*2);ctx.fill();ctx.restore();return;}
   const im=IMG['d_'+kind];
   if(im){ctx.imageSmoothingEnabled=true;
     if(kind==='torch'){const h=44,w=h*im.width/im.height,l=X+24-0.706*w,t=Y+WH-h;ctx.drawImage(im,l,t,w,h);
@@ -5251,6 +5395,7 @@ function drawHUD(){
     ctx.globalAlpha=rd?1:0.55;ctx.font=(u.r>27?'20px ':'18px ')+FONT;ctx.textAlign='center';ctx.fillText(U.ic,u.x,u.y+6);ctx.globalAlpha=1;
     ctx.font='bold 9px '+FONT;ctx.lineWidth=3;ctx.strokeStyle='#2a1438';const lb=rd?(isTouch?'大招！':'Q 大招！'):Math.floor(m*100)+'%';ctx.strokeText(lb,u.x,u.y+u.r+11);ctx.fillStyle=rd?'#ffd27a':'#e8d8ff';ctx.fillText(lb,u.x,u.y+u.r+11);}
   if(FEEL.flash>0){ctx.fillStyle=`rgba(${FEEL.flashCol},${FEEL.flash*0.5})`;ctx.fillRect(0,0,VW,VH);}
+  if(S.tstop>0){ctx.fillStyle=`rgba(120,150,210,${Math.min(0.22,S.tstop*0.1)})`;ctx.fillRect(0,0,VW,VH);ctx.font='bold 13px '+FONT;ctx.textAlign='center';ctx.fillStyle='#e8f0ff';ctx.fillText(`🕰️ 時間停止 ${S.tstop.toFixed(1)}`,VW/2,VH-30);}
   if(isTouch){
     const j=input.joy;
     if(j&&j.ox!==undefined){
