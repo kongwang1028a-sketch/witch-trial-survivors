@@ -100,6 +100,12 @@ body.port #evtCards .card{min-width:40%}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 .devp{max-width:640px}
 .devnote{font-size:12px;color:#bba;margin:4px 0 8px}
+#slotPick .panel{max-width:560px;width:100%}
+.slotpick{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.slotpick .card{width:100%;max-width:none;text-align:left;padding:8px 12px}
+.slotpick .card .ic{font-size:22px}.slotpick .card canvas{max-height:64px}
+.slotpick .card.warn{border-color:#e05a6a;box-shadow:0 0 0 2px rgba(224,90,106,.4)}
+.slot.empty .card{opacity:.6}
 #devBar{position:fixed;right:6px;top:48px;z-index:99;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 #devBar button{font:inherit;font-size:11px;font-weight:800;padding:4px 9px;border-radius:9px;border:1px solid #c9a24a;background:rgba(40,24,64,.88);color:#ffd27a;cursor:pointer}
 #devBar button:hover{background:rgba(80,50,120,.95)}
@@ -2059,7 +2065,7 @@ function showBanter(force){
   if(!force&&Math.random()>0.45)return;
   const i=pool[Math.floor(Math.random()*pool.length)], L=BANTER[i].l; RUN.banSeen.push(i);
   const box=$('banter'); let n=0;
-  const step=()=>{if(n>=L.length){box.classList.add('hide');return;}
+  const step=()=>{if(n>=L.length||!RUN){box.classList.add('hide');return;}
     const [k,t]=L[n++]; box.querySelector('.bic').innerHTML=`<img src="${portrait(k,emoOf(t))}">`;
     box.querySelector('b').textContent=GNAME[k]+(k===RUN.cls?'（妳）':'');box.querySelector('span').textContent=t;
     box.classList.remove('hide');box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');
@@ -3491,11 +3497,11 @@ function openClassSelect(){
 }
 function openStageSelect(cls){
   const box=$('stgCards'); box.innerHTML='';
-  {const ba=loadBest('adv');const c=makeCard({ic:'🗺️',nm:'冒險模式',ds:'四位少女在監牢中醒來。逃出地下監牢、闖過審判庭的多層冒險。每層選擇路線：戰鬥、精英、營火、商人、事件，收集遺物打造自己的流派。'+(readRun()?'<br>⚠️ 開始後會覆蓋目前的冒險存檔。':'')+((SAVE.endings||[]).length?`　📜 結局 ${SAVE.endings.length}/4：${SAVE.endings.map(k=>ENDS[k].ic).join('')}`:''),
-    tag:ba?(ba.win?'已完成 🏆':`最遠：第 ${ba.ch} 章 ${ba.col+1}/7`):'Roguelike・推薦',onclick:()=>{$('stg').classList.add('hide');startAdventure(cls);}});
+  {const ba=loadBest('adv');const c=makeCard({ic:'🗺️',nm:'冒險模式',ds:'四位少女在監牢中醒來。逃出地下監牢、闖過審判庭的多層冒險。每層選擇路線：戰鬥、精英、營火、商人、事件，收集遺物打造自己的流派。'+((SAVE.endings||[]).length?`　📜 結局 ${SAVE.endings.length}/4：${SAVE.endings.map(k=>ENDS[k].ic).join('')}`:''),
+    tag:ba?(ba.win?'已完成 🏆':`最遠：第 ${ba.ch} 章 ${ba.col+1}/7`):'Roguelike・推薦',onclick:()=>{$('stg').classList.add('hide');pickSlot(()=>startAdventure(cls));}});
     c.classList.add('evo');box.appendChild(c);}
-  if((SAVE.endings||[]).includes('true')){const c=makeCard({ic:'🕰️',nm:'續篇・天秤鐘塔',ds:'真結局之後的故事。一封黑色的信，把四人引向北方的鐘塔——去救回哨兵的妹妹。'+(readRun()?'<br>⚠️ 開始後會覆蓋目前的冒險存檔。':''),
-    tag:SAVE.sequel?'已完成 🏆':'第 3 章・新篇章',onclick:()=>{$('stg').classList.add('hide');startSequel(cls);}});c.classList.add('evo');box.appendChild(c);}
+  if((SAVE.endings||[]).includes('true')){const c=makeCard({ic:'🕰️',nm:'續篇・天秤鐘塔',ds:'真結局之後的故事。一封黑色的信，把四人引向北方的鐘塔——去救回哨兵的妹妹。',
+    tag:SAVE.sequel?'已完成 🏆':'第 3 章・新篇章',onclick:()=>{$('stg').classList.add('hide');pickSlot(()=>startSequel(cls));}});c.classList.add('evo');box.appendChild(c);}
   for(const n of [1,2,3]){const st=STAGES[n], b=loadBest(n);
     const b1=loadBest(1), locked=(n===2&&!(b1&&b1.win))||(n===3&&!SAVE.sequel);
     if(n===3&&locked&&!(SAVE.endings||[]).includes('true'))continue;
@@ -3704,7 +3710,7 @@ function endGame(win){
   ['lvl','adv','pause'].forEach(id=>$(id).classList.add('hide'));
   ['map','evt','story'].forEach(id=>$(id).classList.add('hide')); MENU_CB=null; if(STY)clearInterval(STY.iv);
   let nb=false, newEnd=false;
-  if(RUN&&!RUN.dev)clearRun();
+  if(RUN&&!RUN.dev)clearRun(RUN.slot);
   if(RUN&&!RUN.dev&&!win&&S.boss&&!S.boss.dead){SAVE.bossDeath=SAVE.bossDeath||{};SAVE.bossDeath[RUN.ch]=(SAVE.bossDeath[RUN.ch]||0)+1;writeSave();}
   if(RUN){
     const b=loadBest('adv');
@@ -3740,7 +3746,7 @@ $('againBtn').onclick=()=>{$('over').classList.add('hide');openClassSelect();};
 // 回到主畫面：關掉所有遊戲中的視窗，回到標題主選單
 function goHome(){
   for(const o of document.querySelectorAll('.ov'))if(o.id!=='title')o.classList.add('hide');
-  if(STY)clearInterval(STY.iv);
+  if(STY)clearInterval(STY.iv); clearTimeout(BAN.timer); $('banter').classList.add('hide');
   if(S&&S.mode==='play'&&P&&RUN&&!RUN.dev&&!DEV_SB)saveRun(); // 冒險中途：先存檔（之後可從「載入遊戲」繼續）
   RUN=null;MENU_CB=null;S.mode='title';FEEL.slowT=0;FEEL.stopT=0;
   $('title').classList.remove('hide');tClose();showBest();
@@ -3800,13 +3806,17 @@ if(/[?&]dev\b/.test(location.search))setTimeout(openDev,300);
 $('epiBtn').onclick=()=>{initAudio();$('title').classList.add('hide');playEpilogue(()=>{S.mode='title';$('title').classList.remove('hide');showBest();});};
 
 // ====== 主選單 ======
-function saveRun(){if(!RUN||RUN.dev||DEV_SB||!P)return;
-  try{localStorage.setItem('witchsurv_run',JSON.stringify({v:1,t:Date.now(),RUN,P,buddies:S.buddies||[]},(k,v)=>k==='tgt'?undefined:v));}catch(e){}}
-function readRun(){try{const d=JSON.parse(localStorage.getItem('witchsurv_run')||'null');return d&&d.RUN&&d.P&&CLS[d.P.cls]?d:null;}catch(e){return null;}}
-function clearRun(){try{localStorage.removeItem('witchsurv_run');}catch(e){}}
-function loadRun(){
-  const d=readRun(); if(!d)return; initAudio();
-  newGame(d.P.cls,2); RUN=d.RUN; Object.assign(P,d.P); P.inv=0; recalc();
+// ===== 冒險存檔：3 個欄位（欄位 1 沿用舊的存檔位置，舊存檔不會不見）=====
+let SLOT=1;
+const slotKey=n=>n===1?'witchsurv_run':'witchsurv_run'+n;
+function saveRun(){if(!RUN||RUN.dev||DEV_SB||!P)return;if(!RUN.slot)RUN.slot=SLOT;
+  try{localStorage.setItem(slotKey(RUN.slot),JSON.stringify({v:1,t:Date.now(),RUN,P,buddies:S.buddies||[]},(k,v)=>k==='tgt'?undefined:v));}catch(e){}}
+function readRun(n){try{const d=JSON.parse(localStorage.getItem(slotKey(n||1))||'null');return d&&d.RUN&&d.P&&CLS[d.P.cls]?d:null;}catch(e){return null;}}
+function allRuns(){return [1,2,3].map(n=>readRun(n));}
+function clearRun(n){try{localStorage.removeItem(slotKey(n||(RUN&&RUN.slot)||SLOT));}catch(e){}}
+function loadRun(n){
+  const d=readRun(n); if(!d)return; initAudio(); SLOT=n;
+  newGame(d.P.cls,2); RUN=d.RUN; RUN.slot=n; Object.assign(P,d.P); P.inv=0; recalc();
   S.buddies=(d.buddies||[]).map(b=>Object.assign(b,{x:P.x,y:P.y,tgt:null}));
   S.kills=RUN.kills||0; S.coins=RUN.coins||0;
   $('title').classList.add('hide'); showMap();
@@ -3816,19 +3826,33 @@ function runInfo(d){const R=d.RUN,c=CLS[d.P.cls],st=STAGES[STG(R.ch)];
     ds:`第 ${R.ch} 章・${st.nm}　路線 ${Math.min(7,(R.col||0)+1)}/7<br>Lv.${d.P.lv}　❤️ ${Math.round(d.P.hp)}/${d.P.maxHp}　💰 ${R.coins||0}　遺物 ${R.relics.length} 個`,
     tag:'存檔時間：'+new Date(d.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};}
 function renderLoad(){
-  const box=$('loadBox'), d=readRun(); box.innerHTML='';
-  if(!d){box.innerHTML='<div class="tempty">目前沒有進行中的冒險。<br>從「開始遊戲」選擇冒險模式，回到路線圖時就會自動存檔。</div>';return;}
-  const I=runInfo(d), w=document.createElement('div'); w.className='slot';
-  w.appendChild(makeCard({cv:[d.P.cls,d.P.br||null],nm:I.nm,ds:I.ds,tag:I.tag,onclick:loadRun}));
-  const bt=document.createElement('div'); bt.className='slotbtns';
-  const go=document.createElement('button'); go.className='btn'; go.textContent='▶ 繼續冒險'; go.onclick=loadRun;
-  const del=document.createElement('button'); del.className='btn gray'; del.textContent='🗑️ 刪除存檔';
-  del.onclick=()=>{if(del.dataset.ok){clearRun();renderLoad();updLoadSub();}else{del.dataset.ok=1;del.textContent='再按一次確認刪除';}};
-  bt.append(go,del); w.appendChild(bt); box.appendChild(w);
+  const box=$('loadBox'), all=allRuns(); box.innerHTML='';
+  all.forEach((d,i)=>{const n=i+1, w=document.createElement('div'); w.className='slot';
+    if(!d){w.appendChild(makeCard({ic:'📭',nm:`存檔 ${n}`,ds:'空白存檔。從「開始遊戲」選擇冒險模式時，可以存進這一格。',tag:'空白'}));w.classList.add('empty');box.appendChild(w);return;}
+    const I=runInfo(d); w.appendChild(makeCard({cv:[d.P.cls,d.P.br||null],nm:`存檔 ${n}　`+I.nm,ds:I.ds,tag:I.tag,onclick:()=>loadRun(n)}));
+    const bt=document.createElement('div'); bt.className='slotbtns';
+    const go=document.createElement('button'); go.className='btn'; go.textContent='▶ 繼續冒險'; go.onclick=()=>loadRun(n);
+    const del=document.createElement('button'); del.className='btn gray'; del.textContent='🗑️ 刪除';
+    del.onclick=()=>{if(del.dataset.ok){clearRun(n);renderLoad();updLoadSub();}else{del.dataset.ok=1;del.textContent='再按一次確認刪除';}};
+    bt.append(go,del); w.appendChild(bt); box.appendChild(w);});
 }
-function updLoadSub(){const d=readRun(),b=$('loadBtn');if(!b)return;
-  b.classList.toggle('dim',!d);
-  $('loadSub').textContent=d?`${d.RUN.seq?'續篇':'冒險模式'}・${CLS[d.P.cls].nm}・第 ${d.RUN.ch} 章 ${Math.min(7,(d.RUN.col||0)+1)}/7`:'目前沒有進行中的冒險';}
+function updLoadSub(){const all=allRuns(),c=all.filter(Boolean).length,b=$('loadBtn');if(!b)return;
+  b.classList.toggle('dim',!c);
+  const last=all.map((d,i)=>d&&{d,n:i+1}).filter(Boolean).sort((a,b)=>b.d.t-a.d.t)[0];
+  $('loadSub').textContent=c?`${c}/3 個存檔・最近：存檔 ${last.n}・${CLS[last.d.P.cls].nm}・第 ${last.d.RUN.ch} 章 ${Math.min(7,(last.d.RUN.col||0)+1)}/7`:'目前沒有進行中的冒險';}
+// 開始新冒險前：選擇要存進哪一格
+function pickSlot(cb){
+  let ov=$('slotPick');
+  if(!ov){ov=document.createElement('div');ov.id='slotPick';ov.className='ov hide';ov.innerHTML='<div class="panel"><h2>💾 選擇存檔位置</h2><div class="sub">冒險會自動存進這一格。回到路線圖時自動存檔。</div><div id="slotCards" class="slotpick"></div><button class="btn gray" id="slotBack">返回</button></div>';document.body.appendChild(ov);}
+  const box=$('slotCards'); box.innerHTML='';
+  allRuns().forEach((d,i)=>{const n=i+1, I=d&&runInfo(d);
+    const c=makeCard(d?{cv:[d.P.cls,d.P.br||null],nm:`存檔 ${n}`,ds:I.nm+'<br>'+I.ds,tag:'⚠️ 會覆蓋這個存檔'}:{ic:'📭',nm:`存檔 ${n}`,ds:'空白',tag:'可以使用'});
+    c.onclick=()=>{if(d&&!c.dataset.ok){c.dataset.ok=1;const t=c.querySelector('.tag');if(t)t.textContent='再按一次確認覆蓋';c.classList.add('warn');return;}
+      ov.classList.add('hide');SLOT=n;clearRun(n);cb();};
+    box.appendChild(c);});
+  $('slotBack').onclick=()=>{ov.classList.add('hide');$('stg').classList.remove('hide');};
+  ov.classList.remove('hide');
+}
 const END_HINT={true:'四位少女之間的羈絆全部達到「好友」以上',bond:'和同伴們建立起羈絆，但還沒有到最深',rift:'和其中一位同伴的關係破裂',alone:'幾乎不和任何人親近，一個人走到最後',verdict:'燒掉寫著妳名字的判決書、在告解室說真心話，並和兩位同伴成為摯友……最終審判時，也許不必拔劍'};
 const CG_LIST=[['keyart','主視覺・月下的四人',()=>true],['prologue','序章・醒來的牢房',()=>!!loadBest('adv')],['interlude','間幕・通往地面的階梯',()=>{const b=loadBest('adv');return b&&(b.ch>=2||b.win);}],
   ['end_true','真結局・四人的約定',()=>(SAVE.endings||[]).includes('true')],['end_bond','結局・月光下的自由',()=>(SAVE.endings||[]).includes('bond')],
