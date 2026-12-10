@@ -44,9 +44,18 @@ h2{margin:2px 0 10px;font-size:24px;color:#ffd27a;text-shadow:0 0 10px rgba(200,
 .mnode.cur{opacity:1;border-color:#ff7ab8;box-shadow:0 0 14px rgba(255,120,180,.8)}
 @keyframes mpulse{to{transform:translate(-50%,-50%) scale(1.13)}}
 #evtCards .card{min-width:150px}
+#infoBox{background:none!important;border:none!important;padding:0!important}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.itile{display:flex;gap:10px;align-items:flex-start;background:linear-gradient(#2e2246,#231a36);border:1px solid #5a4380;border-radius:10px;padding:9px 11px;text-align:left;line-height:1.5}
+.itile .iic{font-size:22px;line-height:1.2;flex:none;width:28px;text-align:center}
+.itile .itx{display:flex;flex-direction:column;gap:2px;font-size:13px;color:#d8cceb;min-width:0}
+.itile .itx b{color:#ffd27a;font-size:14px}
+.itile .itx small{margin-left:8px;color:#b3a6cc;font-weight:400;font-size:11px}
+.itile .itx em{display:block;font-style:normal;color:#b3a6cc;margin-top:3px;font-size:12px}
+.itile .itx span b{color:#fff;font-size:inherit}
 body.port #clsCards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 body.port #clsCards .card .ds{font-size:11px}
-body.port .panel{max-height:94vh;overflow-y:auto}
+body.port .panel{max-height:96vh;overflow-y:auto}
 body.port #evtCards{flex-wrap:wrap}
 body.port #evtCards .card{min-width:40%}
 .stypanel{max-width:640px}
@@ -3629,8 +3638,16 @@ let INFO_TAB=0;
 function renderInfo(n){INFO_TAB=n;
   $('infoTabs').innerHTML=INFO.map((t,i)=>`<button class="${i===n?'on':''}" data-i="${i}">${t[0]}</button>`).join('');
   $('infoTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>renderInfo(+b.dataset.i));
-  $('infoBox').innerHTML=INFO[n][1]!==null?INFO[n][1]:Object.keys(CLS).map(k=>{const c=CLS[k];
-    return `<b style="color:#ffd27a">${c.ic} ${c.nm}</b>　HP ${c.hp}<br>${c.ds}<br><span style="color:#b3a6cc">覺醒：${BR[k].map(b=>b.nm).join('／')}</span>`;}).join('<br><br>');
+  // 每個項目拆成一個方塊：圖示＋標題＋說明
+  const tile=(ic,ti,ds)=>`<div class="itile"><div class="iic">${ic}</div><div class="itx">${ti?`<b>${ti}</b>`:''}<span>${ds}</span></div></div>`;
+  let html;
+  if(INFO[n][1]===null)html=Object.keys(CLS).map(k=>{const c=CLS[k];
+    return tile(c.ic,`${c.nm}<small>HP ${c.hp}</small>`,`${c.ds}<em>覺醒：${BR[k].map(b=>b.nm).join('／')}</em>`);}).join('');
+  else html=INFO[n][1].split(/<br\s*\/?>/).map(x=>x.trim()).filter(Boolean).map(line=>{
+    const m=line.match(/^(\S+)\s+([\s\S]*)$/u); if(!m)return tile('',line,'');
+    const ic=m[1], rest=m[2], b=rest.match(/^<b>([\s\S]*?)<\/b>\s*[：:]?\s*([\s\S]*)$/);
+    return b?tile(ic,b[1],b[2]):tile(ic,'',rest);}).join('');
+  $('infoBox').innerHTML=`<div class="igrid">${html}</div>`;
 }
 function syncSet(){$('muteT').textContent='聲音：'+(muted?'關':'開');$('qBtnT').textContent=$('qBtn').textContent;updStyleBtn();}
 function tOpen(id){$('tside').classList.add('hide');document.querySelectorAll('#title .tpage').forEach(p=>p.classList.toggle('hide',p.id!==id));
@@ -5524,6 +5541,18 @@ $('qBtn').onclick=()=>{QUAL=QUAL===0?2:QUAL-1;autoQ=false;try{localStorage.setIt
 updQBtn();buildGround();
 addEventListener('resize',resize);
 addEventListener('orientationchange',()=>setTimeout(resize,200));
+// 選單面板依畫面大小等比例縮放：盡量一頁看完所有資訊與按鈕
+function fitPanels(){
+  for(const ov of document.querySelectorAll('.ov:not(.hide)')){
+    if(ov.id==='title')continue;
+    for(const p of ov.children){if(!p.classList.contains('panel'))continue;
+      const z0=parseFloat(p.style.zoom)||1, r=p.getBoundingClientRect(); if(!r.height)continue;
+      const nh=r.height/z0, nw=r.width/z0, z=Math.max(0.5,Math.min(1,(innerHeight-20)/nh,(innerWidth-16)/nw));
+      if(Math.abs(z-z0)>0.015)p.style.zoom=z<0.995?z.toFixed(3):'';}
+  }
+}
+addEventListener('resize',()=>setTimeout(fitPanels,60));
+setInterval(fitPanels,250);
 resize();showBest();updStyleBtn();
 requestAnimationFrame(loop);
 // 背景預先載入：劇情 CG；解鎖續篇後也預載第 3 章
