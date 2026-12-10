@@ -100,6 +100,9 @@ body.port #evtCards .card{min-width:40%}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 .devp{max-width:640px}
 .devnote{font-size:12px;color:#bba;margin:4px 0 8px}
+#devBar{position:fixed;right:6px;top:48px;z-index:99;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+#devBar button{font:inherit;font-size:11px;font-weight:800;padding:4px 9px;border-radius:9px;border:1px solid #c9a24a;background:rgba(40,24,64,.88);color:#ffd27a;cursor:pointer}
+#devBar button:hover{background:rgba(80,50,120,.95)}
 #devBadge{position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:99;background:rgba(201,162,74,.92);color:#1a1226;font-weight:900;font-size:12px;padding:3px 10px;border-radius:10px;pointer-events:none}
 .devsec{color:#ffd27a;font-weight:900;text-align:left;margin:10px 0 4px;font-size:13px}
 .devrow{display:flex;flex-wrap:wrap;gap:6px}
@@ -261,6 +264,7 @@ body.port #evtCards .card{min-width:40%}
 </div>
 
 <div id="devBadge" class="hide">🛠️ 開發者模式・不會存檔</div>
+<div id="devBar" class="hide"><button id="devHome">🏠 主畫面</button><button id="devQuit">✖ 離開開發者模式</button></div>
 <div id="gtalk" class="hide"><div class="gic"></div><div><b></b><span></span><i></i></div></div>
 <div id="dev" class="ov hide">
   <div class="panel devp">
@@ -297,6 +301,7 @@ body.port #evtCards .card{min-width:40%}
     <div id="overBest" class="sub"></div>
     <button class="btn" id="againBtn">再玩一次</button>
     <button class="btn gray" id="overShopBtn">🛒 商店</button>
+    <button class="btn gray" id="overHomeBtn">🏠 主畫面</button>
   </div>
 </div>
 
@@ -952,8 +957,8 @@ function loadSave(){
 // 開發者沙盒：開啟後所有存檔與紀錄只留在記憶體，不寫入瀏覽器
 let DEV_SB=null, DEV_BAK=null;
 function writeSave(){if(DEV_SB)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE));}catch(e){}}
-function enterSandbox(){if(DEV_SB)return;DEV_SB={};DEV_BAK=JSON.stringify(SAVE);const b=$('devBadge');if(b)b.classList.remove('hide');}
-function exitSandbox(){if(!DEV_SB)return;SAVE=JSON.parse(DEV_BAK);DEV_SB=null;DEV_BAK=null;DEV_GOD=false;const b=$('devBadge');if(b)b.classList.add('hide');}
+function enterSandbox(){if(DEV_SB)return;DEV_SB={};DEV_BAK=JSON.stringify(SAVE);const b=$('devBadge');if(b)b.classList.remove('hide');$('devBar').classList.remove('hide');}
+function exitSandbox(){if(!DEV_SB)return;SAVE=JSON.parse(DEV_BAK);DEV_SB=null;DEV_BAK=null;DEV_GOD=false;const b=$('devBadge');if(b)b.classList.add('hide');$('devBar').classList.add('hide');}
 loadSave();
 const UPG=[
   {id:'hp',ic:'❤️',nm:'生命祝福',max:5,per:8,unit:'% 最大生命',cost:[60,120,200,320,480]},
@@ -3732,6 +3737,17 @@ $('styBox').onclick=()=>{if(STY&&STY.click)STY.click();};
 $('stgBack').onclick=()=>{$('stg').classList.add('hide');$('cls').classList.remove('hide');};
 $('clsBack').onclick=()=>{$('cls').classList.add('hide');$('title').classList.remove('hide');};
 $('againBtn').onclick=()=>{$('over').classList.add('hide');openClassSelect();};
+// 回到主畫面：關掉所有遊戲中的視窗，回到標題主選單
+function goHome(){
+  for(const o of document.querySelectorAll('.ov'))if(o.id!=='title')o.classList.add('hide');
+  if(STY)clearInterval(STY.iv);
+  if(S&&S.mode==='play'&&P&&RUN&&!RUN.dev&&!DEV_SB)saveRun(); // 冒險中途：先存檔（之後可從「載入遊戲」繼續）
+  RUN=null;MENU_CB=null;S.mode='title';FEEL.slowT=0;FEEL.stopT=0;
+  $('title').classList.remove('hide');tClose();showBest();
+}
+$('overHomeBtn').onclick=goHome;
+$('devHome').onclick=()=>{if(DEV_SB)goHome();};
+$('devQuit').onclick=()=>{exitSandbox();goHome();};
 $('resumeBtn').onclick=closePause;
 $('quitBtn').onclick=()=>{$('pause').classList.add('hide');if(S.mode!=='over'&&P&&!(RUN&&!RUN.dev))bankCoins(false,false);RUN=null;MENU_CB=null;S.mode='title';showBest();$('title').classList.remove('hide');};
 // ====== 開發者模式：標題連點 5 下或網址加 ?dev ======
