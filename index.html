@@ -105,7 +105,17 @@ body.port #evtCards .card{min-width:40%}
 .slotpick .card{width:100%;max-width:none;text-align:left;padding:8px 12px}
 .slotpick .card .ic{font-size:22px}.slotpick .card canvas{max-height:64px}
 .slotpick .card.warn{border-color:#e05a6a;box-shadow:0 0 0 2px rgba(224,90,106,.4)}
-.slot.empty .card{opacity:.6}
+.slots3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:stretch}
+.slots3 .sl{display:flex;flex-direction:column;gap:6px;min-width:0}
+.slots3 .slhd{font-weight:900;color:#ffd27a;text-align:center;font-size:15px}
+.slots3 .card{flex:1;width:100%;max-width:none;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;min-height:230px}
+.slots3 .card canvas{max-height:110px}
+.slots3 .card .nm{font-size:13px;line-height:1.4}
+.slots3 .card .ds{font-size:11.5px;line-height:1.55}
+.slots3 .sl.empty .card{opacity:.55}
+.slots3 .slotbtns{flex-direction:column;margin:0}
+.slots3 .slotbtns .btn{font-size:13px;padding:7px 8px;margin:0;width:100%}
+body.port .slots3{gap:6px}body.port .slots3 .card .ds{font-size:10px}body.port .slots3 .card{min-height:200px}
 #devBar{position:fixed;right:6px;top:48px;z-index:99;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 #devBar button{font:inherit;font-size:11px;font-weight:800;padding:4px 9px;border-radius:9px;border:1px solid #c9a24a;background:rgba(40,24,64,.88);color:#ffd27a;cursor:pointer}
 #devBar button:hover{background:rgba(80,50,120,.95)}
@@ -229,7 +239,7 @@ body.port #evtCards .card{min-width:40%}
   <div class="tpage hide" id="pgLoad"><div class="panel">
     <div class="tphead"><h2>📂 載入遊戲</h2><button class="tback">返回</button></div>
     <div id="loadBox"></div>
-    <div class="tnote">冒險模式與續篇會在<b>每次回到路線圖時自動存檔</b>。存檔只會保留一份，開始新的冒險會覆蓋它。</div>
+    <div class="tnote">冒險模式與續篇會在<b>每次回到路線圖時自動存檔</b>。共有 3 格存檔，開始新冒險時可以選擇要存進哪一格。</div>
   </div></div>
 
   <div class="tpage hide" id="pgAlbum"><div class="panel">
@@ -3827,10 +3837,11 @@ function runInfo(d){const R=d.RUN,c=CLS[d.P.cls],st=STAGES[STG(R.ch)];
     ds:`第 ${R.ch} 章・${st.nm}　路線 ${Math.min(7,(R.col||0)+1)}/7<br>Lv.${d.P.lv}　❤️ ${Math.round(d.P.hp)}/${d.P.maxHp}　💰 ${R.coins||0}　遺物 ${R.relics.length} 個`,
     tag:'存檔時間：'+new Date(d.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};}
 function renderLoad(){
-  const box=$('loadBox'), all=allRuns(); box.innerHTML='';
-  all.forEach((d,i)=>{const n=i+1, w=document.createElement('div'); w.className='slot';
-    if(!d){w.appendChild(makeCard({ic:'📭',nm:`存檔 ${n}`,ds:'空白存檔。從「開始遊戲」選擇冒險模式時，可以存進這一格。',tag:'空白'}));w.classList.add('empty');box.appendChild(w);return;}
-    const I=runInfo(d); w.appendChild(makeCard({cv:[d.P.cls,d.P.br||null],nm:`存檔 ${n}　`+I.nm,ds:I.ds,tag:I.tag,onclick:()=>loadRun(n)}));
+  const box=$('loadBox'), all=allRuns(); box.innerHTML=''; box.className='slots3';
+  all.forEach((d,i)=>{const n=i+1, w=document.createElement('div'); w.className='sl';
+    const hd=document.createElement('div');hd.className='slhd';hd.textContent=`存檔 ${n}`;w.appendChild(hd);
+    if(!d){w.appendChild(makeCard({ic:'📭',nm:'空白',ds:'從「開始遊戲」選擇冒險模式時，可以存進這一格。'}));w.classList.add('empty');box.appendChild(w);return;}
+    const I=runInfo(d); w.appendChild(makeCard({cv:[d.P.cls,d.P.br||null],nm:I.nm.replace('　','<br>'),ds:I.ds.replace('　路線','<br>路線').replace('　❤️','<br>❤️').replace('　遺物','<br>遺物'),tag:I.tag.replace('存檔時間：','🕒 '),onclick:()=>loadRun(n)}));
     const bt=document.createElement('div'); bt.className='slotbtns';
     const go=document.createElement('button'); go.className='btn'; go.textContent='▶ 繼續冒險'; go.onclick=()=>loadRun(n);
     const del=document.createElement('button'); del.className='btn gray'; del.textContent='🗑️ 刪除';
