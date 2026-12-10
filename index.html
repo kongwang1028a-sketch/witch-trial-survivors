@@ -522,7 +522,7 @@ const TREES=[];
 
 // 畫質：0 省電 / 1 標準 / 2 高畫質（依裝置效能自動調降）
 const QN=['省電','標準','高畫質'];
-let QUAL=2, autoQ=true;
+let QUAL=('ontouchstart' in window||navigator.maxTouchPoints>0)?1:2, autoQ=true; // 手機預設標準畫質，較省電
 try{const q=localStorage.getItem('witchsurv_q');if(q!==null){QUAL=clamp(+q,0,2);autoQ=false;}}catch(e){}
 function resize(){
   dpr=Math.min(window.devicePixelRatio||1,[1,1.5,2][QUAL]);
@@ -2419,8 +2419,9 @@ function kill(e){
   if(Math.random()<0.012)dropOrb(e.x,e.y,'meat',1);
 }
 function dropOrb(x,y,kind,v){
-  if(kind==='exp'&&S.orbs.length>350){
-    const o=S.orbs.find(o=>o.kind==='exp'&&!o.mag); if(o){o.v+=v;return;}
+  if(kind==='exp'&&S.orbs.length>150){
+    let o=null,bd=110;for(const q of S.orbs)if(q.kind==='exp'&&!q.mag){const d=Math.abs(q.x-x)+Math.abs(q.y-y);if(d<bd){bd=d;o=q;}}
+    if(!o&&S.orbs.length>300)o=S.orbs.find(o=>o.kind==='exp'&&!o.mag); if(o){o.v+=v;return;}
   }
   const a=Math.random()*Math.PI*2, s=rand(20,70);
   S.orbs.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,kind,v,mag:false});
@@ -3249,6 +3250,7 @@ function updateFx(dt){
     if(f.type==='p'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=0.94;f.vy*=0.94;if(f.pet){f.rot+=f.vr*dt;f.vy+=30*dt;f.x+=Math.sin(f.life*9+f.rot)*12*dt;}}
   }
   S.fx=S.fx.filter(f=>f.life>0);
+  {const M=[90,160,240][QUAL];if(S.fx.length>M){let k=S.fx.length-M;S.fx=S.fx.filter(f=>!(k>0&&f.type==='p'&&k--));}} // 粒子太多時，先丟掉最舊的碎屑
   for(const n of S.nums){n.life-=dt;n.y-=40*dt;}
   S.nums=S.nums.filter(n=>n.life>0);
   if(S.banner){S.banner.life-=dt;if(S.banner.life<=0)S.banner=null;}
@@ -3698,8 +3700,9 @@ function glowImg(rgb){
   gr.addColorStop(0,`rgba(${rgb},1)`);gr.addColorStop(.3,`rgba(${rgb},.5)`);gr.addColorStop(1,`rgba(${rgb},0)`);
   g.fillStyle=gr;g.fillRect(0,0,64,64);return GLOW[rgb]=c;
 }
+let GLOWN=0, ORBLITE=false;
 function addGlow(x,y,r,rgb,a){
-  if(QUAL===0||r<=0)return;
+  if(QUAL===0||r<=0||++GLOWN>(QUAL===2?160:90))return; // 每幀光暈數量上限
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a===undefined?1:a;
   ctx.drawImage(glowImg(rgb),x-r,y-r,r*2,r*2);ctx.restore();
 }
@@ -4945,7 +4948,7 @@ function drawField(e){
 function drawOrb(o){
   const b=Math.sin(S.t*6+o.x)*1.5;
   if(o.kind==='exp'&&IMG.fx_gemB){const k=o.v>=5?'fx_gemP':o.v>=4?'fx_gemG':'fx_gemB',h=o.v>=5?17:o.v>=4?14:11,y=o.y-6+b,c=o.v>=5?'180,120,255':o.v>=4?'255,140,220':'120,190,255';
-    addGlow(o.x,y,h*1.1,c,.4);const im=IMG[k];ctx.imageSmoothingEnabled=true;ctx.drawImage(im,o.x-h*im.width/im.height/2,y-h/2,h*im.width/im.height,h);ctx.imageSmoothingEnabled=false;
+    if(!ORBLITE||o.v>=5)addGlow(o.x,y,h*1.1,c,.4);const im=IMG[k];ctx.imageSmoothingEnabled=true;ctx.drawImage(im,o.x-h*im.width/im.height/2,y-h/2,h*im.width/im.height,h);ctx.imageSmoothingEnabled=false;
   }else if(o.kind==='exp'){
     const c=o.v>=5?GEM.p:o.v>=4?GEM.g:GEM.b, r=o.v>=4?5:3.6, y=o.y-5+b;
     addGlow(o.x,y,r*2.6,c[3],.45);
@@ -4953,7 +4956,7 @@ function drawOrb(o){
     ctx.strokeStyle=c[2];ctx.lineWidth=.9;ctx.stroke();
     ctx.fillStyle=c[0];ctx.beginPath();ctx.moveTo(o.x,y-r*1.6);ctx.lineTo(o.x-r,y-r*0.2);ctx.lineTo(o.x,y);ctx.closePath();ctx.fill();
     ctx.fillStyle='#fff';ctx.fillRect(o.x-r*0.45,y-r*0.7,1.2,1.2);
-  }else if(o.kind==='coin'&&IMG.fx_coin){const w=Math.abs(Math.cos(S.t*5+o.x))*12+1.5;addGlow(o.x,o.y-6,9,'255,200,60',.3);ctx.imageSmoothingEnabled=true;ctx.drawImage(IMG.fx_coin,o.x-w/2,o.y-12,w,12);ctx.imageSmoothingEnabled=false;
+  }else if(o.kind==='coin'&&IMG.fx_coin){const w=Math.abs(Math.cos(S.t*5+o.x))*12+1.5;if(!ORBLITE)addGlow(o.x,o.y-6,9,'255,200,60',.3);ctx.imageSmoothingEnabled=true;ctx.drawImage(IMG.fx_coin,o.x-w/2,o.y-12,w,12);ctx.imageSmoothingEnabled=false;
   }else if(o.kind==='coin'){
     const w=Math.abs(Math.cos(S.t*5+o.x))*5+1;
     addGlow(o.x,o.y-5,9,'255,200,60',.3);
@@ -5154,6 +5157,7 @@ function drawNewZones(){for(const z of S.zones){
     ctx.restore();addGlow(z.x,z.y,z.r*0.6,'150,90,255',.25*a);}}}
 
 function drawProj(p){
+  if(p.x<S.camX-60||p.x>S.camX+VW+60||p.y<S.camY-60||p.y>S.camY+VH+80)return; // 畫面外不畫
   if(p.kind==='card'||p.kind==='pump'||p.kind==='crystal'||p.kind==='wisp'){drawNewProj(p);return;}
   if(p.big&&p.kind!=='bolt'&&p.kind!=='shot')addGlow(p.x,p.y-14,16,'255,220,120',.6);
   if(p.kind==='ice')addGlow(p.x,p.y-14,10,'150,210,255',.5);
@@ -5205,7 +5209,9 @@ function drawProj(p){
   ctx.restore();
 }
 function drawFx(){
+  const X0=S.camX-80,X1=S.camX+VW+80,Y0=S.camY-120,Y1=S.camY+VH+80;
   for(const f of S.fx){
+    if((f.type==='p'||f.type==='spark'||f.type==='boom'||f.type==='mflash')&&(f.x<X0||f.x>X1||f.y<Y0||f.y>Y1))continue; // 畫面外不畫
     const a=f.life/f.max;
     if(f.type==='p'){ctx.globalAlpha=a;const pi=f.pet&&petalTint(f.col);if(pi){const w=f.size*2.6;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.scale(1,0.55+0.45*Math.abs(Math.sin(f.rot*0.7)));ctx.drawImage(pi,-w/2,-w/2,w,w);ctx.restore();}else{ctx.fillStyle=f.col;ctx.fillRect(f.x-f.size/2,f.size?f.y-f.size/2:f.y,f.size,f.size);}}
     else if(f.type==='arc'&&IMG.slash&&P.cls==='warrior'){ // 劍氣圖（黑底，用發光疊加）
@@ -5439,6 +5445,7 @@ function drawHUD(){
   }
 }
 function render(){
+  GLOWN=0; ORBLITE=S.orbs&&S.orbs.length>60; // 掉落物太多時，掉落物不畫光暈
   ctx.setTransform(scale*dpr,0,0,scale*dpr,0,0);
   if(!P){S.camX=MAPW/2-VW/2; S.camY=MAPH/2-VH/2;}
   const cx=S.camX, cy=S.camY;
@@ -5523,6 +5530,7 @@ function render(){
 // ====== 主迴圈 ======
 let last=performance.now(), ema=16, slowT=0;
 function loop(now){
+  if(now-last<(QUAL===0?31:14.5)){requestAnimationFrame(loop);return;} // 120Hz 螢幕也只算 60 幀；省電模式 30 幀
   const ms=now-last, dt=Math.min(0.033,ms/1000);last=now;
   if(S.mode==='play'&&autoQ&&QUAL>0&&ms<200){
     ema=ema*0.95+ms*0.05;
