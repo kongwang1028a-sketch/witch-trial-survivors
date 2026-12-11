@@ -398,6 +398,30 @@ body.port .slots3{gap:6px}body.port .slots3 .card .ds{font-size:10px}body.port .
 // ====== 基本設定 ======
 const cvs=document.getElementById('c');
 let ctx=cvs.getContext('2d');
+// 效能：大圖縮小繪製改用預先縮好的「縮圖鏈」（mipmap），每格不必把 366px 原圖即時高品質縮小
+const MIP=new WeakMap();
+function mipOf(im,need){ // need = 實際需要的來源像素高度
+  if(need*1.6>=im.height)return null;
+  let L=MIP.get(im); if(!L){L=[];MIP.set(im,L);}
+  let src=im, i=0;
+  while(true){
+    const h=Math.round((i?L[i-1].height:im.height)/2); if(h<need||h<8)break;
+    if(!L[i]){const p=i?L[i-1]:im, c=document.createElement('canvas');c.width=Math.max(1,Math.round(p.width/2));c.height=h;
+      const g=c.getContext('2d');g.imageSmoothingEnabled=true;try{g.imageSmoothingQuality='high';}catch(e){}g.drawImage(p,0,0,c.width,c.height);L[i]=c;}
+    src=L[i]; i++;
+  }
+  return src===im?null:src;
+}
+(function(){const raw=ctx.drawImage.bind(ctx);
+  ctx.drawImage=function(im,a,b,c,d,e,f,g,h){
+    if(arguments.length>=5&&im instanceof HTMLImageElement&&im.naturalHeight>64&&ctx.imageSmoothingEnabled){
+      const t=ctx.getTransform(), sy=Math.hypot(t.c,t.d);
+      if(arguments.length<9){const m=mipOf(im,Math.abs(d)*sy);if(m)return raw(m,a,b,c,d);}
+      else{const m=mipOf(im,Math.abs(h)*sy*im.height/Math.max(1,d));if(m){const r=m.height/im.height,rx=m.width/im.width;return raw(m,a*rx,b*r,c*rx,d*r,e,f,g,h);}}
+    }
+    return raw.apply(null,arguments);
+  };
+})();
 const hcv=document.getElementById('h'), hctx=hcv.getContext('2d');
 const $=id=>document.getElementById(id);
 let VW=640, VH=360, scale=1, dpr=1, ISPORT=false;
@@ -555,7 +579,7 @@ function resize(){
   cvs.style.width=VW*scale+'px'; cvs.style.height=VH*scale+'px';
   cvs.width=Math.round(VW*scale*dpr); cvs.height=Math.round(VH*scale*dpr);
   hcv.width=cvs.width; hcv.height=cvs.height;
-  ctx.imageSmoothingEnabled=true; try{ctx.imageSmoothingQuality='high';}catch(e){}
+  ctx.imageSmoothingEnabled=true; try{ctx.imageSmoothingQuality='medium';}catch(e){} // 大圖已用縮圖鏈，medium 即可，省下大量繪圖時間
   GCV=null;
   checkOrient();
 }
@@ -4231,7 +4255,7 @@ function drawDark(cx,cy){
   for(const e of S.enemies)if(e.thief||e.elite)hole(e.x,e.y-14,120,0.8);
   for(const o of S.orbs)if(o.kind==='chest'||o.kind==='egg')hole(o.x,o.y-30,150,0.85);
   n=0;for(const f of S.fx)if(f.type==='boom'||f.type==='ufall'){if(++n>24)break;hole(f.x,f.y,(f.r||60)*2.2,0.8*f.life/f.max);}
-  ctx.save();ctx.setTransform(scale*dpr,0,0,scale*dpr,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(DK,0,0,VW,VH);
+  ctx.save();ctx.setTransform(scale*dpr,0,0,scale*dpr,0,0);ctx.imageSmoothingEnabled=true;try{ctx.imageSmoothingQuality='low';}catch(e){}ctx.drawImage(DK,0,0,VW,VH);
   for(const t of DUN.torches){const X=t.x-cx,Y=t.ly-cy;if(X>-60&&X<VW+60&&Y>-60&&Y<VH+60)addGlow(X,Y-10,22,'255,170,80',.6);}
   ctx.restore();
 }
@@ -4244,7 +4268,7 @@ let GIMG=null;
 const IMG={};
 // ====== 延遲載入資源（assets/*.js）======
 // 主檔只放開場一定會用到的圖；劇情 CG、覺醒造型、第 3 章資源放在 assets/ 裡，需要時才載入
-function dec(im){try{im.decode&&im.decode().catch(()=>{});}catch(e){}} // 先在背景解碼，避免第一次畫出來時卡一下
+function dec(im){try{const pre=()=>{if(im.naturalHeight>96){const f=()=>{try{mipOf(im,40);}catch(e){}};(window.requestIdleCallback||setTimeout)(f);}};im.decode?im.decode().then(pre,()=>{}):pre();}catch(e){}} // 先在背景解碼，避免第一次畫出來時卡一下
 const ASSETS={};
 function assetReady(n){return ASSETS[n]&&ASSETS[n].st===2;}
 function loadAsset(n,cb){
