@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>ref</title><body><script>
+// 開發用：把參考圖傳給上層視窗（產圖流程使用）
+const q=new URLSearchParams(location.search).get('k');
+if(!q){parent.postMessage({ping:1},'*');}
+else fetch('refs/'+q+'.png').then(r=>r.blob()).then(b=>{const fr=new FileReader();fr.onload=()=>parent.postMessage({k:q,data:fr.result},'*');fr.readAsDataURL(b);}).catch(e=>parent.postMessage({k:q,err:String(e)},'*'));
+</script>
