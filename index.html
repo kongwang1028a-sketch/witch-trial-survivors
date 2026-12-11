@@ -54,6 +54,24 @@ h2{margin:2px 0 10px;font-size:24px;color:#ffd27a;text-shadow:0 0 10px rgba(200,
 .itile .itx em{display:block;font-style:normal;color:#b3a6cc;margin-top:3px;font-size:12px}
 .itile .itx span b{color:#fff;font-size:inherit}
 body.port #clsCards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* 選角：大張立繪 */
+#cls .panel{max-width:1100px!important;width:96vw}
+#clsCards{gap:12px;align-items:stretch}
+.ccard{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:8px 8px 10px;position:relative;overflow:hidden}
+.ccard .art{width:100%;height:clamp(190px,50vh,440px);display:flex;align-items:flex-end;justify-content:center;
+  background:radial-gradient(ellipse at 50% 80%,var(--cc,#6a4a9a) 0%,rgba(30,22,48,0) 70%);border-radius:10px;margin-bottom:6px}
+.ccard .art img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.55));transition:transform .2s}
+.ccard:hover .art img{transform:translateY(-4px) scale(1.03)}
+.ccard .nm{font-size:17px;font-weight:700}
+.ccard .ds{font-size:12px;line-height:1.45;margin-top:3px;opacity:.9}
+.ccard .forms{display:flex;gap:5px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+.ccard .forms span{white-space:nowrap;font-size:11px;padding:3px 8px;border-radius:10px;border:1px solid rgba(201,162,74,.6);background:rgba(0,0,0,.25);cursor:pointer;color:#f0e6ff}
+.ccard .forms span.on{background:#c9a24a;color:#1e1630;font-weight:700}
+body.port #clsCards .ccard .art{height:clamp(140px,24vh,280px)}body.port .ccard .fhint{display:none}
+body.port #clsCards .ccard .ds{display:none}
+body.port #clsCards .ccard .forms span{font-size:10px;padding:2px 5px}
+.ccard .fhint{font-size:10px;opacity:.6;margin-top:4px}
+
 body.port #clsCards .card .ds{font-size:11px}
 body.port .panel{max-height:96vh;overflow-y:auto}
 body.port #evtCards{flex-wrap:wrap}
@@ -3527,9 +3545,23 @@ function makeCard(o){
 }
 function openClassSelect(){
   const box=$('clsCards'); box.innerHTML='';
+  const CC={warrior:'#8a2236',mage:'#b0487a',archer:'#3a7ab0',thief:'#4a4a7a'};
+  const artSrc=(k,br)=>{const n=br?k+'_'+br:k, n2=br?k+'2_'+br:k+'2';
+    const im=(CHAR_STYLE==='img2'&&CIMG[n2]&&CIMG[n2].f)||(CIMG[n]&&CIMG[n].f)||(CIMG[k]&&CIMG[k].f);return im?im.src:'';};
+  let pending=false;
   for(const k in CLS){const c=CLS[k];
-    box.appendChild(makeCard({cv:[k,null],nm:c.ic+' '+c.nm,ds:c.ds,tag:'覺醒：'+BR[k].map(b=>b.nm).join('／'),
-      onclick:()=>{$('cls').classList.add('hide');openStageSelect(k);}}));}
+    if(CHAR_STYLE==='img2'&&ART2.includes(k)&&!assetReady('art2_'+k)){pending=true;loadAsset('art2_'+k,()=>{if(!$('cls').classList.contains('hide'))openClassSelect();});}
+    if(!assetReady('awk_'+k))loadAsset('awk_'+k,()=>{if(!$('cls').classList.contains('hide'))openClassSelect();});
+    const b=document.createElement('button'); b.className='card ccard'; b.style.setProperty('--cc',CC[k]||'#6a4a9a');
+    const forms=[[null,'基本']].concat(BR[k].map(x=>[x.id||x.k||x.key,x.nm]));
+    b.innerHTML=`<div class="art"><img alt=""></div><div class="nm">${c.ic} ${c.nm}</div><div class="ds">${c.ds}</div>
+      <div class="fhint">點選可預覽覺醒造型</div><div class="forms">${forms.map((f,i)=>`<span data-i="${i}" class="${i?'':'on'}">${i?'✦':''}${f[1]}</span>`).join('')}</div>`;
+    const img=b.querySelector('img'); img.src=artSrc(k,null);
+    b.querySelectorAll('.forms span').forEach(sp=>sp.onclick=e=>{e.stopPropagation();
+      b.querySelectorAll('.forms span').forEach(x=>x.classList.remove('on'));sp.classList.add('on');
+      const f=forms[+sp.dataset.i];img.src=artSrc(k,f[0])||artSrc(k,null);});
+    b.onclick=()=>{$('cls').classList.add('hide');openStageSelect(k);};
+    box.appendChild(b);}
   $('title').classList.add('hide'); $('cls').classList.remove('hide');
 }
 function openStageSelect(cls){
