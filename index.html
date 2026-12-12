@@ -91,6 +91,8 @@ body.port #evtCards .card{min-width:40%}
 .stytext.narr{color:#c8b8e0;font-style:italic}
 .styic img{width:100%;height:100%;border-radius:50%;object-fit:cover;image-rendering:auto}
 .styic{overflow:hidden}
+.styskip{position:fixed;right:12px;top:10px;z-index:5;font:inherit;font-size:14px;font-weight:900;color:#ffd27a;background:rgba(26,18,38,.85);border:2px solid #c9a24a;border-radius:20px;padding:6px 14px;cursor:pointer;box-shadow:0 2px 8px #0008}
+.styskip:hover{background:#3a2a56}
 .stymore{position:absolute;right:14px;bottom:4px;color:#ffd27a;font-size:12px;animation:mpulse .6s ease-in-out infinite alternate}
 .styopts{display:flex;flex-direction:column;gap:6px;align-items:stretch}
 .sopt{font:inherit;font-size:15px;font-weight:700;text-align:left;color:#fff;background:linear-gradient(90deg,#3a2a56,#241a38);border:2px solid #6a4a9a;border-radius:10px;padding:9px 14px;cursor:pointer;display:flex;justify-content:space-between}
@@ -378,6 +380,7 @@ body.port .slots3{gap:6px}body.port .slots3 .card .ds{font-size:10px}body.port .
 </div>
 
 <div id="story" class="ov hide">
+  <button id="stySkip" class="styskip hide" title="跳過這段劇情（Esc）">跳過 ▶▶</button>
   <div class="panel stypanel">
     <h2 id="styTitle"></h2>
     <div class="sub" id="styWallet" style="color:#ffd27a"></div>
@@ -2401,9 +2404,11 @@ function sayLines(lines,done){
   const box=$('styText'); let li=0,ci=0,full=false;
   clearInterval(STY&&STY.iv);
   const txt=x=>typeof x==='string'?x:x[1];
-  const next=()=>{if(li>=lines.length){clearInterval(STY.iv);STY.click=null;$('styMore').classList.add('hide');done();return;}ci=0;full=false;box.textContent='';$('styMore').classList.add('hide');if(typeof lines[li]!=='string')setSpeaker(lines[li][0],lines[li][2]||emoOf(lines[li][1]));};
+  const next=()=>{if(li>=lines.length){clearInterval(STY.iv);STY.click=null;STY.skip=null;$('stySkip').classList.add('hide');$('styMore').classList.add('hide');done();return;}ci=0;full=false;box.textContent='';$('styMore').classList.add('hide');if(typeof lines[li]!=='string')setSpeaker(lines[li][0],lines[li][2]||emoOf(lines[li][1]));};
   STY={iv:setInterval(()=>{if(li>=lines.length)return;const L=txt(lines[li]);if(!full){ci++;box.textContent=L.slice(0,ci);if(ci%2===0)tone(700+Math.random()*200,0.02,'square',0.006,0);if(ci>=L.length){full=true;$('styMore').classList.remove('hide');}}},28),
-       click:()=>{const L=txt(lines[li]);if(!full){full=true;box.textContent=L;$('styMore').classList.remove('hide');}else{li++;next();}}};
+       click:()=>{const L=txt(lines[li]);if(!full){full=true;box.textContent=L;$('styMore').classList.remove('hide');}else{li++;next();}},
+       skip:()=>{if(li>=lines.length)return;const Z=lines[lines.length-1];if(typeof Z!=='string')setSpeaker(Z[0],Z[2]||emoOf(Z[1]));else setSpeaker(null);box.textContent=txt(Z);li=lines.length;next();}}; // 跳過：直接到這段對話的結尾（有選項時仍會顯示選項）
+  $('stySkip').classList.remove('hide');
   next();
 }
 // 純劇情（沒有選項）：結束後呼叫 done
@@ -2618,6 +2623,7 @@ addEventListener('keydown',e=>{
   if(S.mode==='play'&&(k===' '||k==='k'||k==='shift')){input.dash=true;e.preventDefault();}
   if(S.mode==='play'&&(k==='q'||k==='e'||k==='j')){input.ult=true;e.preventDefault();}
   if(k==='p'||k==='escape'){ if(S.mode==='play')openPause(); else if(S.mode==='pause')closePause(); }
+  if(k==='escape'&&STY&&STY.skip&&!$('story').classList.contains('hide')){STY.skip();e.preventDefault();}
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function readMove(){
@@ -3809,6 +3815,7 @@ document.querySelectorAll('#shop .tab').forEach(t=>t.onclick=()=>{shopTab=t.data
 $('mapQuit').onclick=()=>{const b=$('mapQuit');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='再按一次確認放棄（存檔會刪除）';setTimeout(()=>{delete b.dataset.ok;b.textContent='放棄冒險';},3000);return;}delete b.dataset.ok;b.textContent='放棄冒險';$('map').classList.add('hide');endGame(false);};
 $('mapSave').onclick=()=>{saveRun();$('map').classList.add('hide');$('banter').classList.add('hide');RUN=null;MENU_CB=null;S.mode='title';showBest();$('title').classList.remove('hide');};
 $('styBox').onclick=()=>{if(STY&&STY.click)STY.click();};
+$('stySkip').onclick=e=>{e.stopPropagation();if(STY&&STY.skip)STY.skip();};
 $('stgBack').onclick=()=>{$('stg').classList.add('hide');$('cls').classList.remove('hide');};
 $('clsBack').onclick=()=>{$('cls').classList.add('hide');$('title').classList.remove('hide');};
 $('againBtn').onclick=()=>{$('over').classList.add('hide');openClassSelect();};
