@@ -4720,7 +4720,7 @@ function drawPixelGirl(o,alpha,tint){
 let CHAR_STYLE='img2'; try{CHAR_STYLE=localStorage.getItem('witchsurv_cstyle')||'img2';if(CHAR_STYLE==='img'&&!localStorage.getItem('witchsurv_cstyle2')){CHAR_STYLE='img2';localStorage.setItem('witchsurv_cstyle2','1');}}catch(e){}
 const IS2=()=>CHAR_STYLE==='img2'||CHAR_STYLE==='q'; // Q 版還沒有的角色／造型沿用精緻插畫
 // ====== Q 版戰鬥小人：5 個方向（左側三向用鏡像）＝8 方向，每向 待機／4 格走路／攻擊 ======
-const Q_CLS=['warrior','mage'], QIMG={}, QSC=0.18; let QID=0;
+const Q_CLS=['warrior','mage','thief'], QIMG={}, QSC=0.18; let QID=0;
 function regQ(c,d,done){let n=0;const Q=QIMG[c]={};
   const ld=(src,cb)=>{n++;const im=new Image();im.qid=++QID;im.onload=()=>{dec(im);cb(im);done&&done();};im.onerror=()=>{done&&done();};im.src=src;};
   for(const dir in d){const D=d[dir],o=Q[dir]={w:[],anc:{i:D.i.anc,a:D.a.anc,w:D.w.anchor}};
