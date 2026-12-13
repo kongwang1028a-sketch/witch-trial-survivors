@@ -4728,14 +4728,15 @@ function drawPixelGirl(o,alpha,tint){
 let CHAR_STYLE='img2'; try{CHAR_STYLE=localStorage.getItem('witchsurv_cstyle')||'img2';if(CHAR_STYLE==='img'&&!localStorage.getItem('witchsurv_cstyle2')){CHAR_STYLE='img2';localStorage.setItem('witchsurv_cstyle2','1');}}catch(e){}
 const IS2=()=>CHAR_STYLE==='img2'||CHAR_STYLE==='q'; // Q 版還沒有的角色／造型沿用精緻插畫
 // ====== Q 版戰鬥小人：5 個方向（左側三向用鏡像）＝8 方向，每向 待機／4 格走路／攻擊 ======
-const Q_CLS=['warrior','mage','thief','archer'], QIMG={}, QSC=0.18; let QID=0;
+const Q_CLS=['warrior','mage','thief','archer'], Q_BR=['warrior_sage'], QIMG={}, QSC=0.18; let QID=0;
 function regQ(c,d,done){let n=0;const Q=QIMG[c]={};
   const ld=(src,cb)=>{n++;const im=new Image();im.qid=++QID;im.onload=()=>{dec(im);cb(im);done&&done();};im.onerror=()=>{done&&done();};im.src=src;};
   for(const dir in d){const D=d[dir],o=Q[dir]={w:[],anc:{i:D.i.anc,a:D.a.anc,w:D.w.anchor}};
     ld(D.i.src,im=>o.i=im);ld(D.a.src,im=>o.a=im);D.w.frames.forEach((u,i)=>ld(u,im=>o.w[i]=im));}
   return n;}
-function qOn(o){if(CHAR_STYLE!=='q'||o.br||!Q_CLS.includes(o.cls))return false;const Q=QIMG[o.cls];
-  if(!Q||!Q.S||!Q.S.i){if(!assetReady('q_'+o.cls))loadAsset('q_'+o.cls);return false;}return true;}
+const qKey=o=>o.br?o.cls+'_'+o.br:o.cls;
+function qOn(o){if(CHAR_STYLE!=='q'||!Q_CLS.includes(o.cls))return false;const k=qKey(o);if(o.br&&!Q_BR.includes(k))return false;const Q=QIMG[k];
+  if(!Q||!Q.S||!Q.S.i){if(!assetReady('q_'+k))loadAsset('q_'+k);return false;}return true;}
 const QDIR=['E','SE','S','SE','E','NE','N','NE'], QFLIP=[1,1,1,-1,-1,-1,1,1];
 function qPick(o,att){ // 依移動／攻擊方向選 8 方向之一（有緩衝，斜走時不會來回跳）
   const st=o.st; let vx,vy;
@@ -4750,7 +4751,7 @@ function qDraw(im,anc,o,m,fl,al){if(!im||!im.width||al<=0.01)return;const H=im.h
   if(m){ctx.translate(o.x+m.dx,o.y-m.dy);ctx.rotate(m.rot*0.5);ctx.scale(fl*m.sx,m.sy);}else{ctx.translate(o.x,o.y);ctx.scale(fl,1);}
   ctx.drawImage(im,-W*anc,-H+2,W,H);ctx.restore();}
 function drawQGirl(o,alpha){
-  const Q=QIMG[o.cls], a0=alpha===undefined?1:alpha, st=o.st;
+  const Q=QIMG[qKey(o)], a0=alpha===undefined?1:alpha, st=o.st;
   if(st)poseOf(o); const att=st?st.hold>0:o.swing>0, walk=st?st.wk>0:o.moving;
   const di=qPick(o,att), D=Q[QDIR[di]]||Q.S, fl=QFLIP[di];
   const m=st?motionOf(o,'w'):null; if(st){st.mo=m?Object.assign({},m,{fx:fl*m.sx}):null;}
